@@ -4,6 +4,14 @@ DSCI 550 group project studying how movement decoders generalize across recordin
 
 We compare ridge regression with a causal temporal convolutional network (TCN) on the movement tasks in [FALCON](https://snel-repo.github.io/falcon/). The repository contains ridge experiments for H1, M1, and M2, and TCN development experiments currently focused on M1.
 
+**11/30/2026 M1 Developmental Findings:** 
+Regularization helped: reducing width and increasing dropout/weight decay raised initial rolling-validation R² from 0.275 to 0.395 in one seed.
+Calibration consistently improves transfer: in the nested experiment, anchored refitting increased mean R² from 0.473 to 0.517, improving all six seed/day cases.
+Anchored refitting generally performs best, beating output correction in five of six nested comparisons.
+Longer training has mixed effects: it improves uncalibrated decoding, but doesn’t necessarily improve performance after calibration.
+Validation choice matters: chronological validation selected earlier checkpoints than same-day minival in all nine comparisons, suggesting minival can favor excessive training.
+Nested selection chose 10 epochs, but calibrated accuracy was essentially tied with the earlier two-epoch procedure on matching days.
+
 **11/22/2026 finding:** with stronger regularization, a two-epoch TCN followed by anchored output-head refitting gives our best calibrated M1 development result. Longer training improves uncalibrated predictions but reduces calibration's benefit. Chronological validation selects earlier checkpoints than same-day minival.
 
 These are simulated cross-day experiments using public held-in recordings, **not official held-out EvalAI results**.
