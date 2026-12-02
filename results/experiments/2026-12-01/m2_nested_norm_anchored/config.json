@@ -1,0 +1,33 @@
+{
+  "task": "m2",
+  "candidate_epochs": [
+    1,
+    2,
+    5,
+    10
+  ],
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "selection_metric": "norm_anchored_refit",
+  "settings": {
+    "task": "m2",
+    "hidden": 32,
+    "dropout": 0.3,
+    "weight_decay": 0.001,
+    "lr": 0.001,
+    "smoothing": "ema",
+    "alpha": 0.2,
+    "batch_size": 256,
+    "device": "cpu"
+  },
+  "threads": 1,
+  "data_root": "/Users/longphan1912/falcon_data/000953",
+  "torch": "2.8.0",
+  "numpy": "1.26.4",
+  "tie_break": "shorter duration",
+  "calibration_bins": 3000,
+  "note": "Retrospective development experiment; all recorded days were previously inspected. Inner scoring uses post-calibration bins for every metric."
+}
