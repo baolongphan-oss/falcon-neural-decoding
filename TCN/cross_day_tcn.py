@@ -339,6 +339,7 @@ def main(argv=None):
         cross_day_validation=VALIDATION, settings=settings), indent=2))
     print(f"Saving results to: {out}", flush=True)
 
+    results = None
     if args.mode == "cross-day":
         results = run_cross_day(**settings)
     else:
@@ -350,7 +351,10 @@ def main(argv=None):
     if args.mode == "rolling-validation":
         print("Mean rolling-validation R²:", np.mean([r["val_r2_mean"] for r in results]))
     else:
+        first_fold = results if args.mode == "cross-day" else results[0]
         for method in METHODS:
+            if method not in first_fold:
+                continue
             values = results[method] if args.mode == "cross-day" else [r[method] for r in results]
             print(f"Mean {method} R²:", np.mean(values))
 

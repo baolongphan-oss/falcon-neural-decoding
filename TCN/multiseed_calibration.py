@@ -23,7 +23,11 @@ def summarize(runs):
     for seed in seeds:
         if [fold['calibration_day'] for fold in runs[seed]] != days:
             raise ValueError('Day order differs across seeds')
-    for method in METHODS:
+
+    first_seed = seeds[0]
+    first_fold = runs[first_seed][0]
+    present_methods = [m for m in METHODS if m in first_fold]
+    for method in present_methods:
         values[method] = np.array([[fold[method] for fold in runs[seed]] for seed in seeds])
         if not np.isfinite(values[method]).all():
             raise ValueError('Nonfinite R²')
@@ -39,8 +43,12 @@ def summarize(runs):
         summary['methods'][method] = dict(stats(means), seed_means=means.tolist())
     comparisons = [('output_correction', 'no_calibration'),
                    ('anchored_refit', 'no_calibration'),
-                   ('anchored_refit', 'output_correction')]
+                   ('anchored_refit', 'output_correction'),
+                   ('norm_no_calibration', 'no_calibration'),      # normalization alone vs nothing
+                   ('norm_anchored_refit', 'anchored_refit')]      # does normalization add to the refit
     for adapted, baseline in comparisons:
+        if adapted not in values or baseline not in values:
+            continue
         gains = values[adapted] - values[baseline]
         summary['paired_gains'][f'{adapted}_minus_{baseline}'] = dict(
             stats(gains.mean(axis=1)), seed_mean_gains=gains.mean(axis=1).tolist(),
