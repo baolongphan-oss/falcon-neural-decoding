@@ -1,3 +1,4 @@
+import time
 import numpy as np
 from sklearn.metrics import r2_score
 from sklearn.linear_model import Ridge
@@ -65,7 +66,7 @@ def channel_normalization_stats(x_calibrated, x_mean_train, x_scale_train, min_r
     """Channel normalization: rescale each electrode using its mean and spread from the
     new day's calibration minute (neural data only, no movement labels), so channels
     that drifted louder or quieter line up with what the model saw in training.
-    
+
     Returns per-channel (x_mean, x_scale) to use in place of the training stats.
     """
     x_mean = x_calibrated.mean(axis=0, dtype=np.float64).astype(np.float32)
@@ -123,8 +124,10 @@ def calibrate(pred, target, features, calibration_rows, scored,
     # 3) anchored refit
     Y_cal = (target[calibration_rows] - y_mean) / y_scale
     H_cal = features[calibration_rows]
+    start = time.perf_counter()
     lambda_val = choose_lambda(H_cal, Y_cal, W_old, b_old)
     W, b = anchored_refit(H_cal, Y_cal, W_old, b_old, lambda_val)
+    anchored_duration = time.perf_counter() - start
     refit_pred = features[scored] @ W + b
     # convert values back to mV (for muscles data) for r^2 calculation
     refit_pred = refit_pred * y_scale + y_mean
@@ -135,6 +138,7 @@ def calibrate(pred, target, features, calibration_rows, scored,
         "output_correction": float(output_correction_r2),
         "anchored_refit": float(anchored_refit_r2),
         "anchored_lambda": lambda_val,
+        "anchored_seconds": anchored_duration,
         "calibration_bins": int(calibration_rows.sum()), # number of movement bins used to calibrate (x 20 ms = seconds of movement)
         "scored_bins": int(scored.sum()) # number of movement bins graded (rest of the day)
     }

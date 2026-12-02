@@ -9,14 +9,14 @@ from .configs import TASKS
 from .adaptations import calibration_split, calibrate, channel_normalization_stats
 from .train_refactored import train_model, load_sessions, BATCH_SIZE
 from .data_long import Windows
+from .finetune import finetune
 from pathlib import Path
 import argparse
 from datetime import datetime
 import numpy as np
-import os
-import json
-import torch
+import os, json, torch, time
 from torch.utils.data import DataLoader
+from sklearn.metrics import r2_score
 
 # settings
 TEST_DAYS = ("20120926", "20120927", "20120928")
@@ -27,8 +27,8 @@ VALIDATION = os.environ.get("VALIDATION", "minival")   # or "next_day"
 # next_day: early stopping checks a different, unseen earlier day (costs one training day; no gain on M1)
 SMOOTHING = os.environ.get("SMOOTHING", "ema")     # or "falcon"
 # applied to train, val, and test sessions alike
-METHODS = ('no_calibration', 'output_correction', 'anchored_refit',
-           'norm_no_calibration', 'norm_output_correction', 'norm_anchored_refit')
+METHODS = ('no_calibration', 'output_correction', 'anchored_refit', 'finetune',
+           'norm_no_calibration', 'norm_output_correction', 'norm_anchored_refit', 'norm_finetune')
 
 
 def get_data_root(task):
@@ -201,9 +201,29 @@ def score_day(pred, target, index, features, model, stats):
                      W_old, b_old, stats["y_mean"], stats["y_scale"])
 
 
+def finetune_score(model, sessions, stats, calibration_rows, scored, batch_size, device):
+    """Full fine-tuning on the calibration minute, scored on the rest of the day.
+
+    Retrains the whole network (not just the last layer) on the calibration rows,
+    then scores the tuned copy on the 'scored' rows (action bins after first minute). 
+    Pass training stats for plain fine-tuning, 
+    or norm_stats for fine-tuning with channel normalization.
+    Returns the R², number of fine-tuning epochs chosen, and execution time (in seconds).
+    """
+    # record execution time
+    start = time.perf_counter()
+    tuned, epochs = finetune(model, sessions, stats, calibration_rows)
+    duration = time.perf_counter() - start
+    # predict with tuned copy over the rest of the day and get r2 scoring
+    pred, target, _, _ = predict(tuned, sessions, stats, batch_size, device)
+    r2 = r2_score(target[scored], pred[scored], multioutput="variance_weighted")
+    return dict(finetune=float(r2), finetune_epochs=epochs, finetune_seconds=duration)
+
+
 def evaluate_day(model, sessions, stats, batch_size, device):
     """Score a test day twice: with the training days' input stats, then with the new day's own.
-    Returns the usual scores plus the same scores with normalization, prefixed "norm_".
+    Each pass scores no calibration, output correction, anchored refit (head-only), and
+    full fine-tuning (whole network). Normalized scores are prefixed "norm_".
     """
     # training day input stats (current behavior)
     pred, target, index, features = predict(model, sessions, stats, batch_size, device)
@@ -214,12 +234,17 @@ def evaluate_day(model, sessions, stats, batch_size, device):
     x_mean, x_scale = channel_normalization_stats(x_calibrated, 
                                                   x_mean_train=stats["x_mean"], 
                                                   x_scale_train=stats["x_scale"])
+    # full fine-tuning with training-day input stats
+    calibration_rows, scored = calibration_split(index, CALIBRATION_BINS)
+    scores.update(finetune_score(model, sessions, stats, calibration_rows, scored, batch_size, device))
     # change only the input stats; rest stays the same
     norm_stats = {**stats, "x_mean": x_mean, "x_scale": x_scale}
 
     # score again with new-day stats
     pred, target, index, features = predict(model, sessions, norm_stats, batch_size, device)
     norm_scores = score_day(pred, target, index, features, model, norm_stats)
+    # full fine-tuning with new-day stats (normalization); keys get the "norm_" prefix on return
+    norm_scores.update(finetune_score(model, sessions, norm_stats, calibration_rows, scored, batch_size, device))
     return {**scores, **{f"norm_{k}": v for k, v in norm_scores.items()}}
 
 

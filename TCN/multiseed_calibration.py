@@ -41,11 +41,15 @@ def summarize(runs):
     for method, array in values.items():
         means = array.mean(axis=1)
         summary['methods'][method] = dict(stats(means), seed_means=means.tolist())
-    comparisons = [('output_correction', 'no_calibration'),
-                   ('anchored_refit', 'no_calibration'),
-                   ('anchored_refit', 'output_correction'),
-                   ('norm_no_calibration', 'no_calibration'),      # normalization alone vs nothing
-                   ('norm_anchored_refit', 'anchored_refit')]      # does normalization add to the refit
+    comparisons = [
+        ('output_correction', 'no_calibration'),
+        ('anchored_refit', 'no_calibration'),
+        ('anchored_refit', 'output_correction'),
+        ('norm_no_calibration', 'no_calibration'),      # normalization alone vs nothing
+        ('norm_anchored_refit', 'anchored_refit'),      # does normalization add to the refit
+        ('finetune', 'anchored_refit'),                 # full network vs head-only
+        ('norm_finetune', 'norm_anchored_refit'),       # same, with normalization
+    ]
     for adapted, baseline in comparisons:
         if adapted not in values or baseline not in values:
             continue
