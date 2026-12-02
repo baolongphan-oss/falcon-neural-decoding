@@ -6,7 +6,8 @@ Run from the folder above TCN: python -m TCN.cross_day_tcn
 """
 
 from .configs import TASKS
-from .train_refactored import train_model, load_sessions, DEVICE, BATCH_SIZE
+from .adaptations import calibration_split, calibrate
+from .train_refactored import train_model, load_sessions, BATCH_SIZE
 from .data_long import Windows
 from pathlib import Path
 import argparse
@@ -16,14 +17,10 @@ import os
 import json
 import torch
 from torch.utils.data import DataLoader
-from sklearn.metrics import r2_score
-from sklearn.linear_model import Ridge
-from .adaptations import anchored_refit, choose_lambda
 
 # settings
 TEST_DAYS = ("20120926", "20120927", "20120928")
 CALIBRATION_BINS = 3000         # first minute (3000 x 20ms)
-CORRECTION_ALPHA = 100.0        # ridge penalty for output correction (same as ridge team)
 EPOCH_RUNS = int(os.environ.get("EPOCHS", 2))
 VALIDATION = os.environ.get("VALIDATION", "minival")   # or "next_day"
 # minival: early stopping checks held-out minutes of the training days (default; keeps all training days)
@@ -76,6 +73,7 @@ def split_files(day, task):
     if len(train_val_overlaps) > 0:
         raise ValueError(f"Found overlaps between train and val: {train_val_overlaps}")
     return train, val, test
+
 
 def make_rolling_splits(files, task="m1", min_train_days=1):
     """Create chronological splits that preserve time order; training data grows on each split while validation
@@ -163,6 +161,7 @@ def run_rolling_validation(splits, task, **train_kwargs):
 
     return results
 
+
 def predict(model, sessions, stats, batch_size, device):
     """Run a trained model on sessions; return predictions, targets (mV), (session, t) per row, and features."""
     y_mean, y_scale = stats["y_mean"], stats["y_scale"]
@@ -192,61 +191,13 @@ def predict(model, sessions, stats, batch_size, device):
 
 
 def score_day(pred, target, index, features, model, stats):
-    """Score one test day: first minute of the first session = calibration, the rest = scored.
-    Only actual movement (masked bins) is included.
-    R²: 1 = perfect, 0 = no better than guessing the average, < 0 = worse.
-
-    Output correction: keep the model as is;
-    learn its mistakes from the new day’s first minute
-    and add a correction to every prediction afterward.
-
-    Anchored refit: freeze the whole network except the last layer;
-    retrain that layer on the new day’s first minute,
-    staying close to the old version.
-
-    """
-    session_ids = np.array([s for s, _ in index])
-    time_bins = np.array([t for _, t in index])
-    # first minute of first session
-    calibration_rows = (session_ids == 0) & (time_bins < CALIBRATION_BINS)
-    # get the inverse: non-calibration rows
-    scored = ~calibration_rows
-    if calibration_rows.sum() < 2:
-        raise ValueError("Too few calibration bins")
-    # 1) no calibration: the trained model as-is
-    # how well does the model survive drift without any help
-    no_calibration_r2 = r2_score(target[scored], pred[scored], multioutput="variance_weighted")
-
-    # baseline adaptation method
-    # 2) output correction: learn a small fix from calibration errors, apply (i.e. add) it to scored rows (predictions)
-    base = pred[calibration_rows]
-    residual = target[calibration_rows] - base
-    correction = Ridge(alpha=CORRECTION_ALPHA).fit(base, residual)
-    corr_preds = pred[scored] + correction.predict(pred[scored])
-    output_correction_r2 = r2_score(target[scored], corr_preds, multioutput="variance_weighted")
-
-    # proposed calibration methods
-    # 3) anchored refit
+    """Score one test day"""
+    calibration_rows, scored = calibration_split(index, CALIBRATION_BINS)
     W_old = model.head.weight.detach().cpu().numpy().T
     b_old = model.head.bias.detach().cpu().numpy()
-    y_mean, y_scale = stats["y_mean"], stats["y_scale"]
-    Y_cal = (target[calibration_rows] - y_mean) / y_scale
-    H_cal = features[calibration_rows]
-    lambda_val = choose_lambda(H_cal, Y_cal, W_old, b_old)
-    W, b = anchored_refit(H_cal, Y_cal, W_old, b_old, lambda_val)
-    refit_pred = features[scored] @ W + b
-    # convert values back to mV (for muscles data) for r^2 calculation
-    refit_pred = refit_pred * y_scale + y_mean
-    anchored_refit_r2 = r2_score(target[scored], refit_pred, multioutput="variance_weighted")
+    return calibrate(pred, target, features, calibration_rows, scored,
+                     W_old, b_old, stats["y_mean"], stats["y_scale"])
 
-    return {
-        "no_calibration": float(no_calibration_r2),
-        "output_correction": float(output_correction_r2),
-        "anchored_refit": float(anchored_refit_r2),
-        "anchored_lambda": lambda_val,
-        "calibration_bins": int(calibration_rows.sum()), # number of movement bins used to calibrate (x 20 ms = seconds of movement)
-        "scored_bins": int(scored.sum()) # number of movement bins graded (rest of the day)
-    }
 
 def run_rolling_calibration(splits, task, **train_kwargs):
     data_root = get_data_root(task)

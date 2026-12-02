@@ -1,8 +1,12 @@
 import numpy as np
 from sklearn.metrics import r2_score
+from sklearn.linear_model import Ridge
 
 LAMBDAS = (0.1, 1, 10, 100, 1000, 10000, 10**5, 10**6)
 SPLIT = 0.7
+CALIBRATION_BINS = 3000    # first minute (3000 x 20ms)
+CORRECTION_ALPHA = 100.0    # ridge penalty for output correction (same as ridge team)
+
 
 def anchored_refit(H, Y, W_old, b_old, lam):
     """
@@ -30,6 +34,7 @@ def anchored_refit(H, Y, W_old, b_old, lam):
     # return the new weights and bias
     return W1[:-1], W1[-1]
 
+
 def choose_lambda(H, Y, W_old, b_old, lams=LAMBDAS):
     """
     Pick λ from LAMBDAS:
@@ -54,4 +59,64 @@ def choose_lambda(H, Y, W_old, b_old, lams=LAMBDAS):
             best_r2 = r2 
             best_lambda = lambda_val
     return best_lambda
-    
+
+
+def calibration_split(index, calibration_bins=CALIBRATION_BINS):
+    """Split one test day's rows: first minute of the first session = calibration, the rest = scored.
+    Only actual movement (masked bins) is included.
+    R²: 1 = perfect, 0 = no better than guessing the average, < 0 = worse.
+    """
+    session_ids = np.array([s for s, _ in index])
+    time_bins = np.array([t for _, t in index])
+    # first minute of first session
+    calibration_rows = (session_ids == 0) & (time_bins < calibration_bins)
+    scored = ~calibration_rows
+    if calibration_rows.sum() < 2:
+        raise ValueError("Too few calibration bins")
+    return calibration_rows, scored
+
+
+def calibrate(pred, target, features, calibration_rows, scored,
+              W_old, b_old, y_mean=0.0, y_scale=1.0):
+    """Score the three methods on one test day, given the calibration/scored rows.
+
+    Output correction: keep the model as is;
+    learn its mistakes from the new day’s first minute
+    and add a correction to every prediction afterward.
+
+    Anchored refit: freeze the whole network except the last layer;
+    retrain that layer on the new day’s first minute,
+    staying close to the old version.
+
+    """
+    # 1) no calibration: the trained model as-is
+    # how well does the model survive drift without any help
+    no_calibration_r2 = r2_score(target[scored], pred[scored], multioutput="variance_weighted")
+
+    # baseline adaptation method
+    # 2) output correction: learn a small fix from calibration errors, apply (i.e. add) it to scored rows (predictions)
+    base = pred[calibration_rows]
+    residual = target[calibration_rows] - base
+    correction = Ridge(alpha=CORRECTION_ALPHA).fit(base, residual)
+    corr_preds = pred[scored] + correction.predict(pred[scored])
+    output_correction_r2 = r2_score(target[scored], corr_preds, multioutput="variance_weighted")
+
+    # proposed calibration methods
+    # 3) anchored refit
+    Y_cal = (target[calibration_rows] - y_mean) / y_scale
+    H_cal = features[calibration_rows]
+    lambda_val = choose_lambda(H_cal, Y_cal, W_old, b_old)
+    W, b = anchored_refit(H_cal, Y_cal, W_old, b_old, lambda_val)
+    refit_pred = features[scored] @ W + b
+    # convert values back to mV (for muscles data) for r^2 calculation
+    refit_pred = refit_pred * y_scale + y_mean
+    anchored_refit_r2 = r2_score(target[scored], refit_pred, multioutput="variance_weighted")
+
+    return {
+        "no_calibration": float(no_calibration_r2),
+        "output_correction": float(output_correction_r2),
+        "anchored_refit": float(anchored_refit_r2),
+        "anchored_lambda": lambda_val,
+        "calibration_bins": int(calibration_rows.sum()), # number of movement bins used to calibrate (x 20 ms = seconds of movement)
+        "scored_bins": int(scored.sum()) # number of movement bins graded (rest of the day)
+    }
