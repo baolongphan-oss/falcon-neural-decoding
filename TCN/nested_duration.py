@@ -13,16 +13,17 @@ import numpy as np
 import torch
 from torch.utils.data import DataLoader
 
-from .cross_day_tcn import DATA_ROOT, make_rolling_splits, predict, score_day
+from .configs import TASKS
+from .cross_day_tcn import get_data_root, make_rolling_splits, predict, score_day
 from .data_long import SPECS, Windows
 from .model import TCN
 from .multiseed_calibration import METHODS, summarize
 from .train_refactored import compute_stats, load_sessions
 
 
-def make_nested_plan(files):
+def make_nested_plan(files, task="m1"):
     """An outer day requires at least two earlier days for inner train/validation."""
-    splits = make_rolling_splits(files)
+    splits = make_rolling_splits(files, task)
     plan = []
     for outer in splits:
         inner = [fold for fold in splits if fold['val_day'] < outer['val_day']]
@@ -58,7 +59,7 @@ def training_checkpoints(sessions, epochs, seed, settings):
     if settings['device'].startswith('cuda'):
         torch.cuda.manual_seed_all(seed)
     x_mean, x_scale, y_mean, y_scale = compute_stats(sessions)
-    channels, outputs, history = SPECS['m1']
+    channels, outputs, history = SPECS[settings['task']]
     stats = dict(x_mean=x_mean, x_scale=x_scale, y_mean=y_mean,
                  y_scale=y_scale, history=history)
     data = Windows(sessions, x_mean, x_scale, y_mean, y_scale, history)
@@ -101,7 +102,8 @@ def evaluate_checkpoint(model, stats, sessions, settings):
 
 def run_nested(files, candidates, seeds, metric, settings, out):
     """Earlier-day duration selection, fresh refit, and outer-day calibration."""
-    plan = make_nested_plan(files)
+    task = settings['task']
+    plan = make_nested_plan(files, task)
     inner_cache = {}
     outer_runs = {seed: [] for seed in seeds}
     selections = []
@@ -114,8 +116,8 @@ def run_nested(files, candidates, seeds, metric, settings, out):
             inner_day = fold['val_day']
             if inner_day in inner_cache:
                 continue
-            train = load_sessions(fold['train_files'], 'm1', settings['smoothing'], settings['alpha'])
-            val = load_sessions(fold['val_files'], 'm1', settings['smoothing'], settings['alpha'])
+            train = load_sessions(fold['train_files'], task, settings['smoothing'], settings['alpha'])
+            val = load_sessions(fold['val_files'], task, settings['smoothing'], settings['alpha'])
             inner_cache[inner_day] = {}
             for seed in seeds:
                 evidence = dict(train_days=fold['train_days'], scores={}, train_mse=[])
@@ -136,13 +138,13 @@ def run_nested(files, candidates, seeds, metric, settings, out):
         # Save the decision BEFORE loading or scoring the outer day.
         (out / 'selections.json').write_text(json.dumps(selections, indent=2))
         print(f'Frozen duration for {day}: {chosen} epochs', flush=True)
-        train = load_sessions(outer['train_files'], 'm1', settings['smoothing'], settings['alpha'])
+        train = load_sessions(outer['train_files'], task, settings['smoothing'], settings['alpha'])
         for seed in seeds:
             losses = []
             for epoch, model, stats, mse in training_checkpoints(train, chosen, seed, settings):
                 losses.append(dict(epoch=epoch, mse=mse))
             # No outer labels were passed into fitting or duration selection.
-            test = load_sessions(outer['val_files'], 'm1', settings['smoothing'], settings['alpha'])
+            test = load_sessions(outer['val_files'], task, settings['smoothing'], settings['alpha'])
             scores = evaluate_checkpoint(model, stats, test, settings)
             outer_runs[seed].append(dict(seed=seed, calibration_day=day,
                 train_days=outer['train_days'], selected_epochs=chosen,
@@ -157,11 +159,12 @@ def run_nested(files, candidates, seeds, metric, settings, out):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--task", choices=sorted(TASKS), default="m1")
     parser.add_argument('--candidate-epochs', nargs='+', type=int, default=[1, 2, 5, 10])
     parser.add_argument('--seeds', nargs='+', type=int, default=[0, 1, 2])
     parser.add_argument('--selection-metric', choices=METHODS, default='no_calibration',
                         help='Compare candidates on post-calibration bins of earlier validation days')
-    parser.add_argument('--data-root', type=Path, default=DATA_ROOT)
+    parser.add_argument('--data-root', type=Path, default=None)
     parser.add_argument('--out', type=Path)
     parser.add_argument('--device', default='cuda' if torch.cuda.is_available() else 'cpu')
     parser.add_argument('--threads', type=int, default=1)
@@ -173,9 +176,13 @@ def main():
         parser.error('Seeds must be distinct nonnegative integers')
     if args.threads < 1:
         parser.error('threads must be positive')
+
     candidates = sorted(set(args.candidate_epochs))
-    files = sorted(args.data_root.expanduser().glob('*held-in-calib/*.nwb'))
-    plan = make_nested_plan(files)
+    task = args.task
+    data_root = args.data_root.expanduser() if args.data_root else get_data_root(task)
+    files = sorted(data_root.glob('*held-in-calib/*.nwb'))
+    plan = make_nested_plan(files, task)
+
     if args.dry_run:
         for item in plan:
             print(json.dumps(dict(outer_day=item['outer']['val_day'],
@@ -187,11 +194,11 @@ def main():
         parser.error(f'Output directory already exists: {out}')
     out.mkdir(parents=True, exist_ok=False)
     torch.set_num_threads(args.threads)
-    settings = dict(hidden=32, dropout=.3, weight_decay=1e-3, lr=1e-3,
+    settings = dict(task=task, hidden=32, dropout=.3, weight_decay=1e-3, lr=1e-3,
                     smoothing='ema', alpha=.2, batch_size=256, device=args.device)
-    config = dict(task='m1', candidate_epochs=candidates, seeds=args.seeds,
+    config = dict(task=task, candidate_epochs=candidates, seeds=args.seeds,
                   selection_metric=args.selection_metric, settings=settings, threads=args.threads,
-                  data_root=str(args.data_root.expanduser().resolve()),
+                  data_root=str(data_root.resolve()),    # get the string value of the Path object
                   torch=torch.__version__, numpy=np.__version__,
                   tie_break='shorter duration', calibration_bins=3000,
                   note='Retrospective development experiment; all recorded days were previously inspected. Inner scoring uses post-calibration bins for every metric.')

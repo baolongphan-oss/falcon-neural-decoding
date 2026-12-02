@@ -10,7 +10,8 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from .cross_day_tcn import (DATA_ROOT, TASK, make_rolling_splits,
+from .configs import TASKS
+from .cross_day_tcn import (get_data_root, make_rolling_splits,
                             run_rolling_calibration, run_rolling_validation)
 
 METHODS = ('no_calibration', 'output_correction', 'anchored_refit')
@@ -71,6 +72,7 @@ def summarize_validation(runs):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--task", choices=sorted(TASKS), default="m1")
     parser.add_argument('--mode', choices=('calibration', 'validation'), default='calibration')
     parser.add_argument('--seeds', nargs='+', type=int, default=[0, 1, 2])
     parser.add_argument('--epochs', type=int, default=2, help='Maximum epochs per fold')
@@ -90,12 +92,15 @@ def main():
     if args.out.exists():
         parser.error(f'Output directory already exists: {args.out}. Choose a new --out directory.')
     torch.set_num_threads(args.threads)
-    splits = make_rolling_splits(sorted(DATA_ROOT.glob('*held-in-calib/*.nwb')))
-    settings = dict(epochs=args.epochs, patience=args.patience,
+
+    task = args.task
+    data_root = get_data_root(task)
+    splits = make_rolling_splits(sorted(data_root.glob('*held-in-calib/*.nwb')), task)
+    settings = dict(task=task, epochs=args.epochs, patience=args.patience,
                     smoothing='ema', hidden=32, dropout=0.3, weight_decay=1e-3)
     args.out.mkdir(parents=True, exist_ok=False)
     print(f'Saving results to: {args.out}', flush=True)
-    metadata = dict(task=TASK, mode=args.mode, data_root=str(DATA_ROOT.resolve()), settings=settings,
+    metadata = dict(task=task, mode=args.mode, data_root=str(data_root.resolve()), settings=settings,
                     seeds=args.seeds, torch=torch.__version__, numpy=np.__version__,
                     threads=args.threads,
                     early_stopping='earlier-day minival' if args.mode == 'calibration' else 'next chronological day',
@@ -105,7 +110,7 @@ def main():
     for seed in args.seeds:
         print(f'\n=== Seed {seed} ===', flush=True)
         runner = run_rolling_calibration if args.mode == 'calibration' else run_rolling_validation
-        runs[seed] = runner(splits, task=TASK, seed=seed, **settings)
+        runs[seed] = runner(splits, seed=seed, **settings)
         (args.out / f'seed_{seed}.json').write_text(json.dumps(runs[seed], indent=2))
         summary = summarize(runs) if args.mode == 'calibration' else summarize_validation(runs)
         (args.out / 'summary.json').write_text(json.dumps(summary, indent=2))

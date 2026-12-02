@@ -45,7 +45,11 @@ class ExperimentsTest(unittest.TestCase):
             split = dict(train_days=['20120924'], val_day='20120926', train_files=[Path('train')], val_files=[Path('nextday')])
             model = __import__('torch').nn.Linear(1, 1)
             records = [dict(epoch=1, val_mse=1.)]
-            with patch.object(experiment, 'DATA_ROOT', root), patch.object(experiment, 'train_model', return_value=(model, {}, records)) as train, patch.object(experiment, 'load_sessions', return_value=[]), patch.object(experiment, 'predict', return_value=(None, None, None, None)), patch.object(experiment, 'score_day', return_value={}):
+            with patch.object(experiment, 'get_data_root', return_value=root),\
+                    patch.object(experiment, 'train_model', return_value=(model, {}, records)) as train,\
+                    patch.object(experiment, 'load_sessions', return_value=[]),\
+                    patch.object(experiment, 'predict', return_value=(None, None, None, None)),\
+                    patch.object(experiment, 'score_day', return_value={}):
                 experiment.run_rolling_calibration([split], 'm1', smoothing='ema')
             self.assertEqual(train.call_args.kwargs['val_files'], [earlier])
 

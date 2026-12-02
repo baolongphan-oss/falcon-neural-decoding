@@ -36,7 +36,7 @@ class NestedDurationTest(unittest.TestCase):
                for day in ('20120924','20120926','20120927','20120928')]
         sessions={p:(rng.poisson(1.,(32,64)).astype('float32'),
                      rng.normal(size=(32,16)).astype('float32'), np.ones(32,bool)) for p in files}
-        settings=dict(hidden=4,dropout=.1,weight_decay=.001,lr=.001,
+        settings=dict(task='m1', hidden=4,dropout=.1,weight_decay=.001,lr=.001,
                       smoothing='ema',alpha=.2,batch_size=16,device='cpu')
         results=[]
         for perturb in (False,True):

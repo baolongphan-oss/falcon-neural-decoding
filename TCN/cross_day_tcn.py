@@ -5,6 +5,7 @@ test day for calibration, and score the rest (no calibration vs. output correcti
 Run from the folder above TCN: python -m TCN.cross_day_tcn
 """
 
+from .configs import TASKS
 from .train_refactored import train_model, load_sessions, DEVICE, BATCH_SIZE
 from .data_long import Windows
 from pathlib import Path
@@ -20,9 +21,6 @@ from sklearn.linear_model import Ridge
 from .adaptations import anchored_refit, choose_lambda
 
 # settings
-TASK = 'm1'
-
-DATA_ROOT = Path(os.environ.get("FALCON_DATA", "~/falcon_data/000941")).expanduser()
 TEST_DAYS = ("20120926", "20120927", "20120928")
 CALIBRATION_BINS = 3000         # first minute (3000 x 20ms)
 CORRECTION_ALPHA = 100.0        # ridge penalty for output correction (same as ridge team)
@@ -34,30 +32,40 @@ SMOOTHING = os.environ.get("SMOOTHING", "ema")     # or "falcon"
 # applied to train, val, and test sessions alike
 
 
-def recording_day(path):
+def get_data_root(task):
+    """Data folder for a task: FALCON_DATA if set, otherwise ~/falcon_data/<dandiset>."""
+    dandiset = TASKS[task]["dandiset"]
+    root = Path(os.environ.get("FALCON_DATA", f"~/falcon_data/{dandiset}")).expanduser()
+    if root.name != dandiset:
+        raise ValueError(f"FALCON_DATA points to {root}, but {task} needs a folder named {dandiset}")
+    return root
+
+
+def recording_day(path, task):
     """Return the eight digit recording date from an NWB filename."""
     date = path.stem.split("_ses-", 1)[1]
-    return date[:10].replace("-", "") if TASK == "m2" else date[:8]
+    return date[:10].replace("-", "") if task == "m2" else date[:8]
 
 
-def split_files(day):
+def split_files(day, task):
     """Return train/val/test files for one test day; train and val use only earlier days."""
-    training_files = sorted(DATA_ROOT.glob("*held-in-calib/*.nwb"))
-    validation_files = sorted(DATA_ROOT.glob("*held-in-minival/*.nwb"))
-    test = [f for f in training_files if recording_day(f) == day]  # test is always the day itself
+    data_root = get_data_root(task)
+    training_files = sorted(data_root.glob("*held-in-calib/*.nwb"))
+    validation_files = sorted(data_root.glob("*held-in-minival/*.nwb"))
+    test = [f for f in training_files if recording_day(f, task) == day]  # test is always the day itself
 
     # one entry per day (a day can have several files)
-    earlier_days = sorted(set(recording_day(f) for f in training_files if recording_day(f) < day))
+    earlier_days = sorted(set(recording_day(f, task) for f in training_files if recording_day(f, task) < day))
     if VALIDATION == "next_day" and len(earlier_days) >= 2:
         # hold out the latest earlier day (closest to current day) for validation
         # train on the rest
         val_day = earlier_days[-1]
-        train = [f for f in training_files if recording_day(f) < day and recording_day(f) != val_day]
+        train = [f for f in training_files if recording_day(f, task) < day and recording_day(f, task) != val_day]
         # validation on the calibration files -- main recordings for the day, instead of minival
-        val = [f for f in training_files if recording_day(f) == val_day]
+        val = [f for f in training_files if recording_day(f, task) == val_day]
     else:
-        train = [f for f in training_files if recording_day(f) < day]
-        val = [f for f in validation_files if recording_day(f) < day]
+        train = [f for f in training_files if recording_day(f, task) < day]
+        val = [f for f in validation_files if recording_day(f, task) < day]
 
     # every split must have files, otherwise later steps fail
     if not train or not val or not test:
@@ -69,7 +77,7 @@ def split_files(day):
         raise ValueError(f"Found overlaps between train and val: {train_val_overlaps}")
     return train, val, test
 
-def make_rolling_splits(files, min_train_days=1):
+def make_rolling_splits(files, task="m1", min_train_days=1):
     """Create chronological splits that preserve time order; training data grows on each split while validation
     always performed on a later day. All recordings from a single day are kept together."""
     if min_train_days < 1:
@@ -79,7 +87,7 @@ def make_rolling_splits(files, min_train_days=1):
     files_by_day = defaultdict(list)
 
     for path in files:
-        day = recording_day(path)
+        day = recording_day(path, task)
         files_by_day[day].append(path)
 
     days = sorted(files_by_day)
@@ -241,13 +249,14 @@ def score_day(pred, target, index, features, model, stats):
     }
 
 def run_rolling_calibration(splits, task, **train_kwargs):
+    data_root = get_data_root(task)
     results = []
 
     for fold_id, split in enumerate(splits, start=1):
         early_stop_files = sorted(
             path
-            for path in DATA_ROOT.glob("*held-in-minival/*.nwb")
-            if recording_day(path) in split["train_days"]
+            for path in data_root.glob("*held-in-minival/*.nwb")
+            if recording_day(path, task) in split["train_days"]
         )
 
         if not early_stop_files:
@@ -294,19 +303,19 @@ def run_rolling_calibration(splits, task, **train_kwargs):
 
     return results
 
-def run_cross_day(**train_kwargs):
+def run_cross_day(task, **train_kwargs):
     """Original experiment: earlier days train/validate, then calibrate a later day."""
     smoothing = train_kwargs.get("smoothing", SMOOTHING)
-    results = {"task": TASK, "validation": VALIDATION, "smoothing": smoothing,
+    results = {"task": task, "validation": VALIDATION, "smoothing": smoothing,
                "epochs": train_kwargs.get("epochs", EPOCH_RUNS), "days": [],
                "no_calibration": [], "output_correction": [], "anchored_refit": [],
                "details": []}
     for day in TEST_DAYS:
-        train, val, test = split_files(day)
-        print(day, "train", [recording_day(f) for f in train],
-              "validate", [recording_day(f) for f in val], flush=True)
-        model, stats, _ = train_model(train, val, TASK, **train_kwargs)
-        sessions = load_sessions(test, TASK, smoothing=smoothing,
+        train, val, test = split_files(day, task)
+        print(day, "train", [recording_day(f, task) for f in train],
+              "validate", [recording_day(f, task) for f in val], flush=True)
+        model, stats, _ = train_model(train, val, task, **train_kwargs)
+        sessions = load_sessions(test, task, smoothing=smoothing,
                                  alpha=train_kwargs.get("alpha", 0.2))
         pred, target, index, features = predict(
             model, sessions, stats, batch_size=BATCH_SIZE,
@@ -322,6 +331,7 @@ def run_cross_day(**train_kwargs):
 def main(argv=None):
     """Select an experiment without editing the module's __main__ block."""
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--task", choices=sorted(TASKS), default="m1")
     parser.add_argument("--mode", choices=("cross-day", "rolling-validation", "rolling-calibration"),
                         default="cross-day")
     parser.add_argument("--epochs", type=int, default=EPOCH_RUNS)
@@ -333,32 +343,43 @@ def main(argv=None):
     parser.add_argument("--weight-decay", type=float)
     parser.add_argument("--out", type=Path, help="New output directory; existing directories are protected")
     args = parser.parse_args(argv)
+    
     if args.epochs < 1 or args.patience < 1:
         parser.error("epochs and patience must be positive")
+
     rolling = args.mode != "cross-day"
-    settings = dict(epochs=args.epochs, patience=args.patience, seed=args.seed,
+    if not rolling and args.task != "m1":
+        parser.error("cross-day mode is M1-only; use a rolling mode for m2/h1")
+
+    settings = dict(task=args.task, epochs=args.epochs, patience=args.patience, seed=args.seed,
                     smoothing=args.smoothing,
                     hidden=args.hidden if args.hidden is not None else (32 if rolling else 64),
                     dropout=args.dropout if args.dropout is not None else (0.3 if rolling else 0.1),
                     weight_decay=args.weight_decay if args.weight_decay is not None else (1e-3 if rolling else 1e-4))
-    if settings["hidden"] < 1 or not 0 <= settings["dropout"] < 1 or settings["weight_decay"] < 0:
+    
+    task = settings["task"]
+    if int(settings["hidden"]) < 1 or not 0 <= float(settings["dropout"]) < 1 or float(settings["weight_decay"]) < 0:
         parser.error("Require hidden > 0, 0 <= dropout < 1, and weight-decay >= 0")
+
     out = args.out or Path("runs") / (
-        f"{args.mode}_epochs_{args.epochs}_seed_{args.seed}_"
+        f"{task}_{args.mode}_epochs_{args.epochs}_seed_{args.seed}_"
         + datetime.now().strftime("%Y%m%d_%H%M%S_%f"))
     if out.exists():
         parser.error(f"Output directory already exists: {out}")
     out.mkdir(parents=True, exist_ok=False)
+    data_root = get_data_root(task)
     (out / "config.json").write_text(json.dumps(dict(
-        mode=args.mode, task=TASK, data_root=str(DATA_ROOT.resolve()),
+        mode=args.mode, task=task, data_root=str(data_root.resolve()),
         cross_day_validation=VALIDATION, settings=settings), indent=2))
     print(f"Saving results to: {out}", flush=True)
+
     if args.mode == "cross-day":
         results = run_cross_day(**settings)
     else:
-        splits = make_rolling_splits(sorted(DATA_ROOT.glob("*held-in-calib/*.nwb")))
+        splits = make_rolling_splits(sorted(data_root.glob("*held-in-calib/*.nwb")), task)
         runner = run_rolling_validation if args.mode == "rolling-validation" else run_rolling_calibration
-        results = runner(splits, task=TASK, **settings)
+        results = runner(splits, **settings)
+
     (out / "results.json").write_text(json.dumps(results, indent=2))
     if args.mode == "rolling-validation":
         print("Mean rolling-validation R²:", np.mean([r["val_r2_mean"] for r in results]))
