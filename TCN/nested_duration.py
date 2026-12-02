@@ -14,7 +14,7 @@ import torch
 from torch.utils.data import DataLoader
 
 from .configs import TASKS
-from .cross_day_tcn import get_data_root, make_rolling_splits, predict, score_day
+from .cross_day_tcn import get_data_root, make_rolling_splits, evaluate_day
 from .data_long import SPECS, Windows
 from .model import TCN
 from .multiseed_calibration import METHODS, summarize
@@ -92,9 +92,7 @@ def evaluate_checkpoint(model, stats, sessions, settings):
     devices = [device.index if device.index is not None else torch.cuda.current_device()] if device.type == 'cuda' else []
     # DataLoader creation in predict() consumes RNG even without shuffling.
     with torch.random.fork_rng(devices=devices):
-        pred, target, index, features = predict(
-            model, sessions, stats, settings['batch_size'], device)
-        scores = score_day(pred, target, index, features, model, stats)
+        scores = evaluate_day(model, sessions, stats, settings['batch_size'], device)
     if not all(np.isfinite(scores[method]) for method in METHODS):
         raise ValueError('Nonfinite evaluation score')
     return scores

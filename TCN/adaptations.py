@@ -61,6 +61,24 @@ def choose_lambda(H, Y, W_old, b_old, lams=LAMBDAS):
     return best_lambda
 
 
+def channel_normalization_stats(x_calibrated, x_mean_train, x_scale_train, min_ratio=0.1):
+    """Channel normalization: rescale each electrode using its mean and spread from the
+    new day's calibration minute (neural data only, no movement labels), so channels
+    that drifted louder or quieter line up with what the model saw in training.
+    
+    Returns per-channel (x_mean, x_scale) to use in place of the training stats.
+    """
+    x_mean = x_calibrated.mean(axis=0, dtype=np.float64).astype(np.float32)
+    x_scale = x_calibrated.std(axis=0, dtype=np.float64).astype(np.float32)
+    
+    # check for (silent) channels that barely fired in the calibration minute
+    silent_channel_mask = x_scale < min_ratio * x_scale_train
+    # if channel was silent, fall back to the training stats
+    x_mean = np.where(silent_channel_mask, x_mean_train, x_mean)
+    x_scale = np.where(silent_channel_mask, x_scale_train, x_scale)
+    return x_mean, x_scale
+
+
 def calibration_split(index, calibration_bins=CALIBRATION_BINS):
     """Split one test day's rows: first minute of the first session = calibration, the rest = scored.
     Only actual movement (masked bins) is included.

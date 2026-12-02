@@ -11,10 +11,8 @@ import numpy as np
 import torch
 
 from .configs import TASKS
-from .cross_day_tcn import (get_data_root, make_rolling_splits,
+from .cross_day_tcn import (METHODS, get_data_root, make_rolling_splits,
                             run_rolling_calibration, run_rolling_validation)
-
-METHODS = ('no_calibration', 'output_correction', 'anchored_refit')
 
 
 def summarize(runs):

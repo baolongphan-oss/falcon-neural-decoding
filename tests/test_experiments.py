@@ -48,8 +48,9 @@ class ExperimentsTest(unittest.TestCase):
             with patch.object(experiment, 'get_data_root', return_value=root),\
                     patch.object(experiment, 'train_model', return_value=(model, {}, records)) as train,\
                     patch.object(experiment, 'load_sessions', return_value=[]),\
-                    patch.object(experiment, 'predict', return_value=(None, None, None, None)),\
-                    patch.object(experiment, 'score_day', return_value={}):
+                    patch.object(experiment, 'evaluate_day', return_value={}):
+                    # patch.object(experiment, 'predict', return_value=(None, None, None, None)),\
+                    # patch.object(experiment, 'score_day', return_value={}):
                 experiment.run_rolling_calibration([split], 'm1', smoothing='ema')
             self.assertEqual(train.call_args.kwargs['val_files'], [earlier])
 

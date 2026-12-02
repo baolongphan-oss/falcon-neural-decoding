@@ -6,7 +6,7 @@ Run from the folder above TCN: python -m TCN.cross_day_tcn
 """
 
 from .configs import TASKS
-from .adaptations import calibration_split, calibrate
+from .adaptations import calibration_split, calibrate, channel_normalization_stats
 from .train_refactored import train_model, load_sessions, BATCH_SIZE
 from .data_long import Windows
 from pathlib import Path
@@ -27,6 +27,8 @@ VALIDATION = os.environ.get("VALIDATION", "minival")   # or "next_day"
 # next_day: early stopping checks a different, unseen earlier day (costs one training day; no gain on M1)
 SMOOTHING = os.environ.get("SMOOTHING", "ema")     # or "falcon"
 # applied to train, val, and test sessions alike
+METHODS = ('no_calibration', 'output_correction', 'anchored_refit',
+           'norm_no_calibration', 'norm_output_correction', 'norm_anchored_refit')
 
 
 def get_data_root(task):
@@ -199,6 +201,28 @@ def score_day(pred, target, index, features, model, stats):
                      W_old, b_old, stats["y_mean"], stats["y_scale"])
 
 
+def evaluate_day(model, sessions, stats, batch_size, device):
+    """Score a test day twice: with the training days' input stats, then with the new day's own.
+    Returns the usual scores plus the same scores with normalization, prefixed "norm_".
+    """
+    # training day input stats (current behavior)
+    pred, target, index, features = predict(model, sessions, stats, batch_size, device)
+    scores = score_day(pred, target, index, features, model, stats)
+
+    # new-day stats per channel from the calibration minute
+    x_calibrated = sessions[0][0][:CALIBRATION_BINS]
+    x_mean, x_scale = channel_normalization_stats(x_calibrated, 
+                                                  x_mean_train=stats["x_mean"], 
+                                                  x_scale_train=stats["x_scale"])
+    # change only the input stats; rest stays the same
+    norm_stats = {**stats, "x_mean": x_mean, "x_scale": x_scale}
+
+    # score again with new-day stats
+    pred, target, index, features = predict(model, sessions, norm_stats, batch_size, device)
+    norm_scores = score_day(pred, target, index, features, model, norm_stats)
+    return {**scores, **{f"norm_{k}": v for k, v in norm_scores.items()}}
+
+
 def run_rolling_calibration(splits, task, **train_kwargs):
     data_root = get_data_root(task)
     results = []
@@ -230,17 +254,9 @@ def run_rolling_calibration(splits, task, **train_kwargs):
             alpha=alpha,
         )
 
-        pred, target, index, features = predict(
-            model,
-            sessions,
-            stats,
-            batch_size=train_kwargs.get("batch_size", BATCH_SIZE),
-            device=next(model.parameters()).device,
-        )
-
-        scores = score_day(
-            pred, target, index, features, model, stats
-        )
+        scores = evaluate_day(model, sessions, stats, 
+                              batch_size=train_kwargs.get("batch_size", BATCH_SIZE), 
+                              device=next(model.parameters()).device)
 
         results.append({
             "fold": fold_id,
@@ -259,7 +275,7 @@ def run_cross_day(task, **train_kwargs):
     smoothing = train_kwargs.get("smoothing", SMOOTHING)
     results = {"task": task, "validation": VALIDATION, "smoothing": smoothing,
                "epochs": train_kwargs.get("epochs", EPOCH_RUNS), "days": [],
-               "no_calibration": [], "output_correction": [], "anchored_refit": [],
+               **{method: [] for method in METHODS},
                "details": []}
     for day in TEST_DAYS:
         train, val, test = split_files(day, task)
@@ -268,12 +284,11 @@ def run_cross_day(task, **train_kwargs):
         model, stats, _ = train_model(train, val, task, **train_kwargs)
         sessions = load_sessions(test, task, smoothing=smoothing,
                                  alpha=train_kwargs.get("alpha", 0.2))
-        pred, target, index, features = predict(
-            model, sessions, stats, batch_size=BATCH_SIZE,
-            device=next(model.parameters()).device)
-        scores = score_day(pred, target, index, features, model, stats)
+        scores = evaluate_day(model, sessions, stats, 
+                              batch_size=BATCH_SIZE, 
+                              device=next(model.parameters()).device)
         results["days"].append(day)
-        for method in ("no_calibration", "output_correction", "anchored_refit"):
+        for method in METHODS:
             results[method].append(scores[method])
         results["details"].append(scores)
     return results
@@ -335,7 +350,7 @@ def main(argv=None):
     if args.mode == "rolling-validation":
         print("Mean rolling-validation R²:", np.mean([r["val_r2_mean"] for r in results]))
     else:
-        for method in ("no_calibration", "output_correction", "anchored_refit"):
+        for method in METHODS:
             values = results[method] if args.mode == "cross-day" else [r[method] for r in results]
             print(f"Mean {method} R²:", np.mean(values))
 
