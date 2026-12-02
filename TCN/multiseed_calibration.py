@@ -49,6 +49,7 @@ def summarize(runs):
         ('norm_anchored_refit', 'anchored_refit'),      # does normalization add to the refit
         ('finetune', 'anchored_refit'),                 # full network vs head-only
         ('norm_finetune', 'norm_anchored_refit'),       # same, with normalization
+        ('weighted', 'anchored_refit')                  # weighted calibration
     ]
     for adapted, baseline in comparisons:
         if adapted not in values or baseline not in values:

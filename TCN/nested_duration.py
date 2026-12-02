@@ -3,22 +3,23 @@
 This is a retrospective M1 development experiment: these days were already inspected.
 Unlike train_model(), fixed-duration fitting never selects an epoch using outer-day labels.
 """
-import argparse
+import argparse, json, random, torch, time
 from datetime import datetime
-import json
 from pathlib import Path
-import random
 
 import numpy as np
-import torch
 from torch.utils.data import DataLoader
+from sklearn.metrics import r2_score
 
 from .configs import TASKS
-from .cross_day_tcn import get_data_root, make_rolling_splits, evaluate_day
+from . import cross_day_tcn as cdt
+from .cross_day_tcn import get_data_root, make_rolling_splits, evaluate_day, predict
 from .data_long import SPECS, Windows
 from .model import TCN
 from .multiseed_calibration import METHODS, summarize
 from .train_refactored import compute_stats, load_sessions
+from .tcn_adaptations import weighted_calibration
+from .adaptations import calibration_split
 
 
 def make_nested_plan(files, task="m1"):
@@ -93,14 +94,45 @@ def evaluate_checkpoint(model, stats, sessions, settings):
     # DataLoader creation in predict() consumes RNG even without shuffling.
     with torch.random.fork_rng(devices=devices):
         scores = evaluate_day(model, sessions, stats, settings['batch_size'], device)
-    if not all(np.isfinite(scores[method]) for method in METHODS):
+    # weighted recalibration is computed only in the final test, so it isn't in scores atp
+    if not all(np.isfinite(scores[method]) for method in METHODS if method in scores):
         raise ValueError('Nonfinite evaluation score')
     return scores
+
+
+# this method is here instead of in cross_day_tcn because:
+# this is where the final results are compiled; 
+# we have all necessary parameters to run the method and get the scoring;
+# weighted recalibration trains the model from scratch, so adding to rolling runs would double the runtime
+def weighted_score(model, train, test, stats, batch_size, device, chosen, seed, settings):
+    """Weighted recalibration on one test day, scored on the rest of the day.
+
+    Retrains a fresh TCN on the training days plus omega copies of the calibration minute
+    (same settings, seed, and epoch count as the base model), then scores it on the
+    'scored' rows like every other method. Final test only: it needs the training
+    sessions, and retraining from scratch is the slowest method.
+    Returns the R², omega (copies of the calibration minute), and the seconds it took to run.
+    """
+    # find the calibration and scored rows (same split as the other methods);
+    # the base model is only used here to get the row index
+    _, _, index, _ = predict(model, test, stats, batch_size, device)
+    calibration_rows, scored = calibration_split(index, cdt.CALIBRATION_BINS) # look up the exact bins value every time
+
+    # time the retraining step
+    start = time.perf_counter()
+    weighted_model, omega = weighted_calibration(train, test, stats, calibration_rows, chosen, seed, settings)
+    weighted_seconds = time.perf_counter() - start
+
+    # predict with the retrained model; score scored rows only, in mV like the other methods
+    pred, target, _, _ = predict(weighted_model, test, stats, batch_size, device)
+    weighted_r2 = r2_score(target[scored], pred[scored], multioutput="variance_weighted")
+    return dict(weighted=float(weighted_r2), weighted_omega=omega, weighted_seconds=weighted_seconds)
 
 
 def run_nested(files, candidates, seeds, metric, settings, out):
     """Earlier-day duration selection, fresh refit, and outer-day calibration."""
     task = settings['task']
+    batch_size, device = settings['batch_size'], settings['device']
     plan = make_nested_plan(files, task)
     inner_cache = {}
     outer_runs = {seed: [] for seed in seeds}
@@ -144,6 +176,8 @@ def run_nested(files, candidates, seeds, metric, settings, out):
             # No outer labels were passed into fitting or duration selection.
             test = load_sessions(outer['val_files'], task, settings['smoothing'], settings['alpha'])
             scores = evaluate_checkpoint(model, stats, test, settings)
+            # weighted recalibration (final test only; retrains from scratch)
+            scores.update(weighted_score(model, train, test, stats, batch_size, device, chosen, seed, settings))
             outer_runs[seed].append(dict(seed=seed, calibration_day=day,
                 train_days=outer['train_days'], selected_epochs=chosen,
                 selection_days=selection['selection_days'], train_mse=losses, **scores))
@@ -160,7 +194,7 @@ def main():
     parser.add_argument("--task", choices=sorted(TASKS), default="m1")
     parser.add_argument('--candidate-epochs', nargs='+', type=int, default=[1, 2, 5, 10])
     parser.add_argument('--seeds', nargs='+', type=int, default=[0, 1, 2])
-    parser.add_argument('--selection-metric', choices=METHODS, default='no_calibration',
+    parser.add_argument('--selection-metric', choices=[m for m in METHODS if m != 'weighted'], default='no_calibration',
                         help='Compare candidates on post-calibration bins of earlier validation days')
     parser.add_argument('--data-root', type=Path, default=None)
     parser.add_argument('--out', type=Path)

@@ -14,7 +14,7 @@ import numpy as np
 import torch
 from torch.utils.data import Dataset
 
-# task dimensions
+# task dimensions (channels, outputs, history length - as in bins of 20ms)
 SPECS = {'m1': (64, 16, 30), 'm2': (96, 2, 7), 'h1': (176, 7, 30)}
 
 # reduce noise using past observations

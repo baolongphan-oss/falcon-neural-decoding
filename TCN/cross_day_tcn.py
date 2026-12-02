@@ -9,7 +9,7 @@ from .configs import TASKS
 from .adaptations import calibration_split, calibrate, channel_normalization_stats
 from .train_refactored import train_model, load_sessions, BATCH_SIZE
 from .data_long import Windows
-from .finetune import finetune
+from .tcn_adaptations import finetune
 from pathlib import Path
 import argparse
 from datetime import datetime
@@ -27,7 +27,7 @@ VALIDATION = os.environ.get("VALIDATION", "minival")   # or "next_day"
 # next_day: early stopping checks a different, unseen earlier day (costs one training day; no gain on M1)
 SMOOTHING = os.environ.get("SMOOTHING", "ema")     # or "falcon"
 # applied to train, val, and test sessions alike
-METHODS = ('no_calibration', 'output_correction', 'anchored_refit', 'finetune',
+METHODS = ('no_calibration', 'output_correction', 'anchored_refit', 'finetune', 'weighted',
            'norm_no_calibration', 'norm_output_correction', 'norm_anchored_refit', 'norm_finetune')
 
 
