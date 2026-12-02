@@ -1,7 +1,7 @@
 import numpy as np
 from sklearn.metrics import r2_score
 
-LAMBDAS = (0.1, 1, 10, 100, 1000, 10000)
+LAMBDAS = (0.1, 1, 10, 100, 1000, 10000, 10**5, 10**6)
 SPLIT = 0.7
 
 def anchored_refit(H, Y, W_old, b_old, lam):
@@ -32,7 +32,7 @@ def anchored_refit(H, Y, W_old, b_old, lam):
 
 def choose_lambda(H, Y, W_old, b_old, lams=LAMBDAS):
     """
-    Pick λ from [0.1, 1, 10, 100, 1000, 10000]:
+    Pick λ from LAMBDAS:
 
     Fit on the first 70% of the calibration rows and score on the last 30%. 
     Split by time, not randomly, because neighboring bins look almost the same after smoothing, 
