@@ -4,13 +4,29 @@ DSCI 550 group project studying how movement decoders generalize across recordin
 
 We compare ridge regression with a causal temporal convolutional network (TCN) on the movement tasks in [FALCON](https://snel-repo.github.io/falcon/). The repository contains ridge experiments for H1, M1, and M2, and TCN experiments for all three tasks (M1, M2, H1).
 
+**12/02/2026 Final findings (M1, M2, H1; nested selection, 3 seeds, all methods):**
+
+| Method | M1 | M2 | H1 | Calibration time per day |
+| --- | ---: | ---: | ---: | --- |
+| No calibration | 0.456 | −0.007 | 0.212 | none |
+| Output correction | 0.493 | 0.088 | 0.256 | milliseconds |
+| Anchored refit | 0.502 | 0.252 | 0.324 | milliseconds |
+| Full fine-tuning | 0.552 | 0.326 | 0.413 | 2–22 s |
+| Weighted recalibration | 0.535 | **0.354** | 0.387 | 1–8 min |
+| Normalization only | 0.588 | 0.251 | 0.371 | none (no labels) |
+| Normalization + anchored refit | 0.586 | 0.269 | 0.378 | milliseconds |
+| Normalization + full fine-tuning | **0.589** | 0.312 | **0.416** | 2–22 s |
+
+Normalization + fine-tuning is best on H1 and tied best on M1, where every normalized method is within 0.003. M2 drifts the most, and methods that retrain more of the model do best there (weighted recalibration 0.354; fine-tuning without normalization 0.326).
+Retraining the whole network beats refitting only the output layer on every task (fine-tuning beat anchored refit in 5/6, 6/6, and 12/12 seed/day pairs), but costs seconds instead of milliseconds; weighted recalibration costs minutes.
+Fine-tuning often reached its 10-epoch cap on M2 and H1, so those scores are a lower bound.
+
 **12/01/2026 Findings (M1, M2, H1; nested selection, 3 seeds):**
 Channel normalization is the strongest method: rescaling each channel with its own calibration-minute mean and spread (no labels) beat no calibration in every seed/day pair (M1 6/6, M2 6/6, H1 12/12), raising mean R² from 0.456 to 0.588 (M1), −0.007 to 0.251 (M2), and 0.212 to 0.371 (H1).
 Normalization also made results far more stable across seeds (M1 SD across seeds 0.060 → 0.006).
 Normalization + anchored refit is best or tied on every task (M1 0.586, M2 0.269, H1 0.378); the refit adds little on top of normalization except on H1 (11/12 pairs improved).
 Without normalization, anchored refit remains the best labeled method, beating output correction in 4/6 (M1), 6/6 (M2), and 11/12 (H1) pairs.
 Nested selection (judged by normalization + anchored refit) chose 2 epochs for most test days (M1 Sep 28: 10; M2 Oct 28: 5).
-Preliminary single-seed checks (12/02): full fine-tuning slightly beats anchored refit without normalization but is about even with it after normalization, at ~2–10 s vs ~0.003 s per day; weighted recalibration roughly ties anchored refit at ~30–50 s per day. Three-seed results for these two methods are pending.
 
 **11/30/2026 M1 Developmental Findings:** 
 Regularization helped: reducing width and increasing dropout/weight decay raised initial rolling-validation R² from 0.275 to 0.395 in one seed.
@@ -63,6 +79,7 @@ results/
   experiments/2026-11-22/   Archived multi-seed results, configs, and summaries
   experiments/2026-11-24/   Nested duration selection (M1)
   experiments/2026-12-01/   Nested runs with channel normalization (M1, M2, H1; 3 seeds)
+  experiments/2026-12-02/   Final nested runs, all methods (M1, M2, H1; 3 seeds)
   *.json                   Earlier and single-seed TCN results
 scripts/
   download_m1.py           Local downloader for M1 held-in data
@@ -329,7 +346,6 @@ The lightweight checks cover chronological day grouping, earlier-day-only miniva
 
 ## Remaining work
 
-- Final three-seed nested runs with all methods (including full fine-tuning and weighted recalibration) on M1, M2, and H1; archive them under `results/experiments/`.
 - Ridge: run the same comparison through the shared functions in [RIDGE_INTERFACE.md](RIDGE_INTERFACE.md), including latent-factor alignment.
 - Calibration-data efficiency (2/5/10 reaches) and normalized latency.
 - Stability gap (held-in minus held-out R²) in the final results table.
