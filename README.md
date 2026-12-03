@@ -361,7 +361,8 @@ The lightweight checks cover chronological day grouping, earlier-day-only miniva
 ## Remaining work
 
 - Ridge: run the same comparison through the shared functions in [RIDGE_INTERFACE.md](RIDGE_INTERFACE.md), including latent-factor alignment.
-- Calibration-data efficiency (2/5/10 reaches) and normalized latency.
+- Calibration-data efficiency: R² with the first 5, 15, 30, and 60 seconds of new-day data (all tasks, both models), plus 2/5/10 trials on M1 to match the proposal. Trial length varies about 13x across tasks, so seconds compare better; see [RIDGE_INTERFACE.md](RIDGE_INTERFACE.md).
+- Normalized latency (from the FALCON evaluator; see [SUBMISSION.md](SUBMISSION.md)).
 - Stability gap (held-in minus held-out R²) in the final results table.
 - Package the selected decoder (normalization + anchored refit, settings from `TCN/configs.py`) for official FALCON evaluation and EvalAI submission.
 - Limitations to state: settings tuned on M1 and reused for M2/H1; no joint hyperparameter search; full fine-tuning capped at 10 epochs; ridge alpha not tuned; EMA vs FALCON smoothing compared before regularization.
