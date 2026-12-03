@@ -2,7 +2,15 @@
 
 DSCI 550 group project studying how movement decoders generalize across recording days, and how a small amount of labeled new-day data can restore performance.
 
-We compare ridge regression with a causal temporal convolutional network (TCN) on the movement tasks in [FALCON](https://snel-repo.github.io/falcon/). The repository contains ridge experiments for H1, M1, and M2, and TCN development experiments currently focused on M1.
+We compare ridge regression with a causal temporal convolutional network (TCN) on the movement tasks in [FALCON](https://snel-repo.github.io/falcon/). The repository contains ridge experiments for H1, M1, and M2, and TCN experiments for all three tasks (M1, M2, H1).
+
+**12/01/2026 Findings (M1, M2, H1; nested selection, 3 seeds):**
+Channel normalization is the strongest method: rescaling each channel with its own calibration-minute mean and spread (no labels) beat no calibration in every seed/day pair (M1 6/6, M2 6/6, H1 12/12), raising mean R² from 0.456 to 0.588 (M1), −0.007 to 0.251 (M2), and 0.212 to 0.371 (H1).
+Normalization also made results far more stable across seeds (M1 SD across seeds 0.060 → 0.006).
+Normalization + anchored refit is best or tied on every task (M1 0.586, M2 0.269, H1 0.378); the refit adds little on top of normalization except on H1 (11/12 pairs improved).
+Without normalization, anchored refit remains the best labeled method, beating output correction in 4/6 (M1), 6/6 (M2), and 11/12 (H1) pairs.
+Nested selection (judged by normalization + anchored refit) chose 2 epochs for most test days (M1 Sep 28: 10; M2 Oct 28: 5).
+Preliminary single-seed checks (12/02): full fine-tuning slightly beats anchored refit without normalization but is about even with it after normalization, at ~2–10 s vs ~0.003 s per day; weighted recalibration roughly ties anchored refit at ~30–50 s per day. Three-seed results for these two methods are pending.
 
 **11/30/2026 M1 Developmental Findings:** 
 Regularization helped: reducing width and increasing dropout/weight decay raised initial rolling-validation R² from 0.275 to 0.395 in one seed.
@@ -32,15 +40,19 @@ NWB loading and spike binning use the official `falcon_challenge` package. Raw r
 
 ```text
 TCN/
+  configs.py               Final settings per task (shared defaults + per-task overrides)
   model.py                 Causal convolution layers and TCN output head
   data.py                  Original EMA preprocessing and history windows
-  data_long.py             Extended smoothing and target standardization
+  data_long.py             Extended smoothing, target standardization, Windows dataset
   train.py                 Original command-line trainer
   train_refactored.py      Reusable training, normalization, and evaluation
-  adaptations.py           Anchored head refitting and lambda selection
-  cross_day_tcn.py          Cross-day and rolling experiment functions/CLI
-  multiseed_calibration.py  Multi-seed calibration or validation runner
-  run_tcn_cross_day.ipynb   Colab experiment notebook
+  adaptations.py           Shared calibration methods (NumPy; usable by ridge): calibration split,
+                           output correction, anchored refit, channel normalization stats
+  tcn_adaptations.py       TCN-only methods: full fine-tuning, weighted recalibration
+  cross_day_tcn.py         Cross-day and rolling experiments, --task flag, evaluate_day
+  multiseed_calibration.py Multi-seed rolling runner and summary
+  nested_duration.py       Final runs: epoch selection on earlier days, all methods, 3 seeds
+  run_tcn_cross_day.ipynb  Original Colab notebook (superseded by the commands below)
 Ridge regression/
   Code/                    Download, train, cross-day evaluation, and plot scripts
   Cache/                   Saved ridge models
@@ -49,12 +61,16 @@ Ridge regression/
 results/
   TCN Progress Report.docx  Dated TCN findings and experiment history
   experiments/2026-11-22/   Archived multi-seed results, configs, and summaries
+  experiments/2026-11-24/   Nested duration selection (M1)
+  experiments/2026-12-01/   Nested runs with channel normalization (M1, M2, H1; 3 seeds)
   *.json                   Earlier and single-seed TCN results
 scripts/
   download_m1.py           Local downloader for M1 held-in data
   requirements-local.txt   Core versions verified on the local Mac setup
   run_local_m1.sh          Launcher for the original parent-workspace layout
 tests/                    Experiment dispatch, split, and summary checks
+RIDGE_INTERFACE.md         Handoff: ridge comparison and calibration-data efficiency
+SUBMISSION.md              Handoff: EvalAI submission and official metrics
 requirements.txt           General project dependencies
 Project Proposal.docx      Project scope and proposed methods
 ```
@@ -179,6 +195,85 @@ The multi-seed runner defaults to one PyTorch CPU thread. The trainer automatica
 
 New runs create timestamped folders under ignored `runs/`. Single-seed runs save `config.json` and `results.json`; multi-seed runs save configuration, per-seed results, and a running aggregate summary. `--out` accepts a custom **new directory**; existing directories are rejected to prevent overwriting. Copy selected completed results into `results/` when archiving an experiment for Git.
 
+## How to run final results
+
+These are the runs the report's tables come from. Each one selects the training length on earlier days only, then scores every calibration method on later days, for three seeds.
+
+### 1. Setup (once)
+
+```bash
+git pull --no-rebase origin main
+python3.12 -m venv falcon-env && source falcon-env/bin/activate
+python -m pip install -r requirements.txt -r scripts/requirements-local.txt dandi
+```
+
+### 2. Data (once per dataset)
+
+Each dataset goes in its own folder named after its DANDI ID:
+
+```bash
+mkdir -p ~/falcon_data && cd ~/falcon_data
+dandi download https://dandiarchive.org/dandiset/000941/draft   # M1
+dandi download https://dandiarchive.org/dandiset/000953/draft   # M2 (large: ~15 GB)
+dandi download https://dandiarchive.org/dandiset/000954/draft   # H1
+cd -
+```
+
+The code looks in `~/falcon_data/<id>` by default. To use another location, set `FALCON_DATA` to the dataset's folder; the folder name must match the task's ID, or the run stops with an error. Run `unset FALCON_DATA` before switching tasks.
+
+### 3. Final runs
+
+```bash
+caffeinate -i sh -c 'for t in m1 m2 h1; do python -m TCN.nested_duration --task $t --selection-metric norm_anchored_refit; done'
+```
+
+(`caffeinate -i` keeps a Mac awake; drop it on other systems.) Always pass `--selection-metric norm_anchored_refit`; the default (`no_calibration`) picks training length for an uncalibrated model.
+
+Defaults: seeds 0 1 2, candidate epochs 1 2 5 10. Check the plan without training using `--dry-run`. Model settings come from `TCN/configs.py` (hidden 32, dropout 0.3, weight decay 1e-3, EMA α 0.2).
+
+### 4. Outputs
+
+Each run writes a new folder `runs/nested_duration_<timestamp>/` (ignored by Git):
+
+| File | Contents |
+| --- | --- |
+| `config.json` | Task, settings, seeds, data folder, package versions |
+| `selections.json` | Epoch count chosen for each test day, with each candidate's average score |
+| `inner_results.json` | Every practice-round score, all methods (shows what other selection metrics would pick) |
+| `seed_<n>.json` | Per test day: all method scores, λ, ω, epochs, calibration and scored bin counts, timings |
+| `summary.json` | Mean ± SD across seeds per method, per-day means, and paired gains between methods |
+
+To archive a finished run for the report:
+
+```bash
+cp -r runs/nested_duration_<timestamp> results/experiments/<date>/<task>_nested_final
+```
+
+### Methods in the results
+
+| Key | Method | Labels used | Notes |
+| --- | --- | --- | --- |
+| `no_calibration` | Trained model as-is | none | |
+| `output_correction` | Ridge fix on the model's outputs | calibration minute | Baseline adaptation |
+| `anchored_refit` | Refit the output layer, kept close to the original (λ) | calibration minute | Head-only; λ picked on a 70/30 time split |
+| `finetune` | Retrain the whole network on the calibration minute | calibration minute | lr 1e-4, up to 10 epochs picked on a 70/30 split |
+| `weighted` | Retrain a fresh model on training days + ω copies of the calibration minute | calibration minute | ω makes the minute ~25% of examples; final test only |
+| `norm_*` | The same methods after channel normalization | normalization uses none | Each channel rescaled with its own calibration-minute mean and spread |
+
+Timing keys (`anchored_seconds`, `finetune_seconds`, `weighted_seconds`) give calibration time per test day. The calibration minute is the first 3,000 bins (60 s) of the first test-day file; all methods are scored on the same remaining action bins.
+
+### Quick checks
+
+```bash
+python -m unittest discover -s tests -v
+python -m TCN.nested_duration --task m1 --candidate-epochs 1 --seeds 0 --selection-metric norm_anchored_refit
+```
+
+## Handoffs
+
+- [SUBMISSION.md](SUBMISSION.md): EvalAI submission of the current best TCN (normalization + anchored refit), plus held-in/held-out R², stability gap, and normalized latency.
+- [RIDGE_INTERFACE.md](RIDGE_INTERFACE.md): run ridge with the same calibration methods, days, and scoring as the TCN; latent-factor alignment; calibration-data efficiency.
+
 ## Current M1 findings
 
 All figures below use width 32, dropout 0.3, weight decay 0.001, EMA smoothing, and seeds 0/1/2. Days are weighted equally within each seed; uncertainty is the **sample standard deviation across seed averages**, not across independent future days.
@@ -234,11 +329,12 @@ The lightweight checks cover chronological day grouping, earlier-day-only miniva
 
 ## Remaining work
 
-- Select a training-duration rule using earlier development folds and assess it on a later day outside those decisions.
-- Extend the validated TCN procedure to M2 and H1.
-- Evaluate calibration-data efficiency and normalized latency.
-- Explore weighted recalibration, per-day channel normalization, latent-factor alignment, and full-network fine-tuning; these proposed methods are not implemented in the current TCN experiment runner.
-- Package the selected decoder for official FALCON evaluation and EvalAI submission.
+- Final three-seed nested runs with all methods (including full fine-tuning and weighted recalibration) on M1, M2, and H1; archive them under `results/experiments/`.
+- Ridge: run the same comparison through the shared functions in [RIDGE_INTERFACE.md](RIDGE_INTERFACE.md), including latent-factor alignment.
+- Calibration-data efficiency (2/5/10 reaches) and normalized latency.
+- Stability gap (held-in minus held-out R²) in the final results table.
+- Package the selected decoder (normalization + anchored refit, settings from `TCN/configs.py`) for official FALCON evaluation and EvalAI submission.
+- Limitations to state: settings tuned on M1 and reused for M2/H1; no joint hyperparameter search; full fine-tuning capped at 10 epochs; ridge alpha not tuned; EMA vs FALCON smoothing compared before regularization.
 
 ## References
 

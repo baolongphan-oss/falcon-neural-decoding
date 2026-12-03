@@ -7,7 +7,7 @@ Dataset sizes (channels, outputs, history) live in SPECS in data_long.py.
 DEFAULTS = dict(
     hidden=32, dropout=0.3, weight_decay=1e-3,  # regularization preset (Uma's Nov 22 runs, M1)
     smoothing="ema", alpha=0.2,                 # EMA beat FALCON smoothing on M1
-    epochs=10,                                  # picked by nested selection on M1
+    epochs=2,                                  # picked by nested selection on M1
     seed=0,
 )
 
