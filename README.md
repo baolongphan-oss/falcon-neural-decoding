@@ -175,8 +175,22 @@ The methods are:
 - **No calibration:** unchanged pretrained decoder.
 - **Output correction:** ridge regression maps initial predictions to their residual errors.
 - **Anchored refit:** freeze the temporal network and refit its output weights and bias with a penalty toward the pretrained head. Select lambda on a chronological 70/30 split within calibration, then refit using all calibration examples.
+- **Full fine-tuning:** retrain the whole network (a copy) on the calibration examples at a low learning rate (1e-4). Select the number of epochs (up to 10) on the same 70/30 split, then retrain on all calibration examples.
+- **Weighted recalibration:** train a fresh TCN on the training days plus the calibration examples repeated ω times, so they make up about 25% of training examples. Same settings, seed, epoch count, and gradient clipping as the base model. Run in the nested final test only (it needs the training sessions and retrains from scratch).
+- **Channel normalization** (prefix `norm_`): rescale each channel with its own mean and spread from the calibration interval (neural data only, no labels); channels that are nearly silent in that interval keep their training-day stats. Every method above is also scored after normalization.
 
-The calibration interval is 60 seconds of elapsed recording, not necessarily 60 seconds of eligible movement targets. Calibration is not full-network fine-tuning.
+The calibration interval is 60 seconds of elapsed recording, not necessarily 60 seconds of eligible movement targets (bins outside FALCON's evaluation mask are excluded from both calibration and scoring but still serve as input history). Calibration time is recorded for anchored refit, fine-tuning, and weighted recalibration.
+
+### Nested duration selection (final results)
+
+Choose how long to train without looking at the test day, then score every method on it:
+
+1. For each test day, run practice rounds on earlier days only: train with each candidate epoch count (1, 2, 5, 10), calibrate on the next earlier day, and score.
+2. Average one chosen score (`norm_anchored_refit` for our final runs) over practice days and seeds; the highest average sets the epoch count (ties go to fewer epochs).
+3. Train on all earlier days for that many epochs, then calibrate and score every method on the test day.
+4. Repeat for seeds 0, 1, 2 and report mean ± SD across seeds.
+
+The first test day needs at least two earlier days, so M1 and M2 have two test days each and H1 has four. Implemented in `TCN/nested_duration.py`.
 
 ## Run TCN experiments
 

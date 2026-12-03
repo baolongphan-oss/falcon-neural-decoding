@@ -100,9 +100,14 @@ Same pattern as normalization: change the test-day inputs, keep the model, then 
 
 **Goal:** show how little new-day data each method needs, which is FALCON's main question.
 
-**Result we need:** R² for each method when calibrating with the first **5, 15, 30, and 60 seconds** of a new day (a table or a line per method).
+**Result we need:**
 
-**Why seconds, not trials:** the proposal said "2, 5, and 10 reaches," but trial lengths differ a lot by task, so a trial count means very different amounts of data:
+- **Main:** R² for each method when calibrating with the first **5, 15, 30, and 60 seconds** of a new day, on M1, M2, and H1, for both models. One line per method on an R² vs. seconds plot.
+- **Extra (M1 only):** the same with the first **2, 5, and 10 trials**, which is how the proposal phrased it.
+
+**Who:** Bo runs ridge and makes the combined plot; Long runs the TCN side (it needs a small change in the TCN scoring code).
+
+**Why seconds for the main result:** trial length differs a lot by task, so a fixed trial count means very different amounts of data:
 
 | Task | Typical trial | 10 trials ≈ |
 | --- | --- | --- |
@@ -110,11 +115,11 @@ Same pattern as normalization: change the test-day inputs, keep the model, then 
 | M2 | ~1.2 s | ~13 s |
 | H1 | ~16 s | ~157 s (more than our current minute) |
 
-State this reason in the report.
+On M1, 2, 5, and 10 trials (about 8, 24, and 51 s) all fit inside the minute, so the trial version maps cleanly there. Suggested report wording: "We planned 2/5/10 reaches, but trial length varies about 13x across tasks, so we measured calibration data in seconds, and report the reach-based version for M1."
 
 ### Measure trial length yourself
 
-The table comes from one file per task. To check other days, or to pick your own windows, measure it from any file:
+The table comes from one file per task. To check other days, measure it from any file:
 
 ```python
 import numpy as np
@@ -127,33 +132,31 @@ lengths = np.diff(starts) * 0.02                    # seconds per trial (20 ms b
 print(f"{len(starts)} trials, typical length {np.median(lengths):.1f} s")
 ```
 
-To turn seconds into bins for `calibration_split`, divide by 0.02 (e.g. 30 s = 1,500 bins). If you want windows of N typical trials instead, use `N * median length / 0.02` bins.
+### How: windows in seconds
 
-### How
-
-Only the calibration window changes. The scored part of the day stays fixed (everything after the first 60 seconds), so every window is graded on the same data.
+Only the calibration window changes. The scored rows stay fixed (action bins after the first 60 seconds), so every window is graded on the same data. Action bins between the end of a shorter window and 60 seconds are left out of both.
 
 ```python
-_, scored = calibration_split(index, 3000)                  # fixed test rows
+from TCN.adaptations import calibration_split, calibrate
+
+_, scored = calibration_split(index, 3000)                  # fixed test rows (after 60 s)
 for bins in (250, 750, 1500, 3000):                         # 5, 15, 30, 60 seconds (20 ms bins)
     cal, _ = calibration_split(index, bins)
     scores = calibrate(pred, target, features, cal, scored, W_old, b_old)
-    # for norm_* methods, compute the normalization stats from x[:bins] too
+    # norm_* methods: compute normalization stats from x[:bins], not x[:3000]
+    # weighted recalibration: use X_test[cal] for the extra calibration rows
 ```
 
-This works for both models: run it on the TCN's predictions and on ridge's.
+Seconds to bins: divide by 0.02 (30 s = 1,500 bins).
 
-### If you want trial counts anyway (M1/M2)
+### How: windows in trials (M1 extra)
 
 FALCON's loader already marks where each trial starts:
 
 ```python
-from falcon_challenge.config import FalconTask
-from falcon_challenge.dataloaders import load_nwb
-
-x, y, trial_change, mask = load_nwb(path, dataset=FalconTask[task])
-trial_id = np.cumsum(trial_change)            # 1 = first trial, 2 = second, ...
-in_first_n = (trial_id >= 1) & (trial_id <= N)
+x, y, trial_change, mask = load_nwb(path, dataset=FalconTask["m1"])
+trial_id = np.cumsum(trial_change)                 # 1 = first trial, 2 = second, ...
+in_first_n = (trial_id >= 1) & (trial_id <= N)     # bins inside the first N trials
 ```
 
-Our shared loader drops `trial_change`, so read it with a small helper of your own rather than changing `load_session`.
+Mark as calibration only the action bins in `in_first_n` in the first test-day file, keep the scored rows as above, and score with `calibrate`. Our shared loader drops `trial_change`, so read it with a small helper of your own rather than changing `load_session`.
