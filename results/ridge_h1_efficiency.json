@@ -1,0 +1,237 @@
+{
+  "protocol": "Archived ridge: prior days; first 3000 bins of first test file for output correction; remaining eligible bins scored",
+  "note": "Simulated new-day development results, not EvalAI held-out scores",
+  "results": [
+    {
+      "task": "h1",
+      "day": "19250108",
+      "history": 5,
+      "training_files": 2,
+      "calibration_bins_used": 2889,
+      "no_calibration_mean": 0.17301761838335095,
+      "output_correction_mean": 0.18118113314951376,
+      "file_scores": [
+        {
+          "file": "sub-HumanPitt-held-in-calib_ses-19250108T110520.nwb",
+          "bins": 9037,
+          "no_calibration": 0.18061749510831354,
+          "output_correction": 0.1942239192978765
+        },
+        {
+          "file": "sub-HumanPitt-held-in-calib_ses-19250108T111022.nwb",
+          "bins": 6667,
+          "no_calibration": 0.17387028706564575,
+          "output_correction": 0.1825527185242544
+        },
+        {
+          "file": "sub-HumanPitt-held-in-calib_ses-19250108T111455.nwb",
+          "bins": 6328,
+          "no_calibration": 0.1645650729760936,
+          "output_correction": 0.16676676162641033
+        }
+      ],
+      "efficiency": [
+        {
+          "seconds": 5,
+          "calibration_bins_used": 235,
+          "output_correction_mean": 0.15921320460302626
+        },
+        {
+          "seconds": 15,
+          "calibration_bins_used": 716,
+          "output_correction_mean": 0.1660163202773581
+        },
+        {
+          "seconds": 30,
+          "calibration_bins_used": 1438,
+          "output_correction_mean": 0.1795893679214594
+        },
+        {
+          "seconds": 60,
+          "calibration_bins_used": 2889,
+          "output_correction_mean": 0.18118113314951376
+        }
+      ]
+    },
+    {
+      "task": "h1",
+      "day": "19250113",
+      "history": 5,
+      "training_files": 5,
+      "calibration_bins_used": 2862,
+      "no_calibration_mean": 0.11958723705051608,
+      "output_correction_mean": 0.15262587429907315,
+      "file_scores": [
+        {
+          "file": "sub-HumanPitt-held-in-calib_ses-19250113T120811.nwb",
+          "bins": 8422,
+          "no_calibration": 0.11534561961296684,
+          "output_correction": 0.14940256042832334
+        },
+        {
+          "file": "sub-HumanPitt-held-in-calib_ses-19250113T121303.nwb",
+          "bins": 11503,
+          "no_calibration": 0.12382885448806533,
+          "output_correction": 0.155849188169823
+        }
+      ],
+      "efficiency": [
+        {
+          "seconds": 5,
+          "calibration_bins_used": 166,
+          "output_correction_mean": 0.11150878434635944
+        },
+        {
+          "seconds": 15,
+          "calibration_bins_used": 666,
+          "output_correction_mean": 0.14783515237812667
+        },
+        {
+          "seconds": 30,
+          "calibration_bins_used": 1407,
+          "output_correction_mean": 0.14011837472572788
+        },
+        {
+          "seconds": 60,
+          "calibration_bins_used": 2862,
+          "output_correction_mean": 0.15262587429907315
+        }
+      ]
+    },
+    {
+      "task": "h1",
+      "day": "19250115",
+      "history": 5,
+      "training_files": 7,
+      "calibration_bins_used": 2876,
+      "no_calibration_mean": 0.1598057085277171,
+      "output_correction_mean": 0.16778682668542477,
+      "file_scores": [
+        {
+          "file": "sub-HumanPitt-held-in-calib_ses-19250115T110633.nwb",
+          "bins": 6885,
+          "no_calibration": 0.15669730041317542,
+          "output_correction": 0.16847955870333683
+        },
+        {
+          "file": "sub-HumanPitt-held-in-calib_ses-19250115T111328.nwb",
+          "bins": 11979,
+          "no_calibration": 0.1629141166422588,
+          "output_correction": 0.1670940946675127
+        }
+      ],
+      "efficiency": [
+        {
+          "seconds": 5,
+          "calibration_bins_used": 216,
+          "output_correction_mean": 0.11158699169678396
+        },
+        {
+          "seconds": 15,
+          "calibration_bins_used": 716,
+          "output_correction_mean": 0.1406601750710067
+        },
+        {
+          "seconds": 30,
+          "calibration_bins_used": 1437,
+          "output_correction_mean": 0.16795891697300466
+        },
+        {
+          "seconds": 60,
+          "calibration_bins_used": 2876,
+          "output_correction_mean": 0.16778682668542477
+        }
+      ]
+    },
+    {
+      "task": "h1",
+      "day": "19250119",
+      "history": 5,
+      "training_files": 9,
+      "calibration_bins_used": 2895,
+      "no_calibration_mean": 0.15545611788177705,
+      "output_correction_mean": 0.18085886999061127,
+      "file_scores": [
+        {
+          "file": "sub-HumanPitt-held-in-calib_ses-19250119T113543.nwb",
+          "bins": 8762,
+          "no_calibration": 0.1387539718227798,
+          "output_correction": 0.161675466329725
+        },
+        {
+          "file": "sub-HumanPitt-held-in-calib_ses-19250119T114045.nwb",
+          "bins": 11708,
+          "no_calibration": 0.17215826394077427,
+          "output_correction": 0.20004227365149754
+        }
+      ],
+      "efficiency": [
+        {
+          "seconds": 5,
+          "calibration_bins_used": 202,
+          "output_correction_mean": 0.15752977209218855
+        },
+        {
+          "seconds": 15,
+          "calibration_bins_used": 702,
+          "output_correction_mean": 0.13227883832988985
+        },
+        {
+          "seconds": 30,
+          "calibration_bins_used": 1443,
+          "output_correction_mean": 0.18130985811170747
+        },
+        {
+          "seconds": 60,
+          "calibration_bins_used": 2895,
+          "output_correction_mean": 0.18085886999061127
+        }
+      ]
+    },
+    {
+      "task": "h1",
+      "day": "19250120",
+      "history": 5,
+      "training_files": 11,
+      "calibration_bins_used": 2919,
+      "no_calibration_mean": 0.1789563435186634,
+      "output_correction_mean": 0.19185316869108104,
+      "file_scores": [
+        {
+          "file": "sub-HumanPitt-held-in-calib_ses-19250120T115044.nwb",
+          "bins": 8815,
+          "no_calibration": 0.18120493899111756,
+          "output_correction": 0.19654560732746074
+        },
+        {
+          "file": "sub-HumanPitt-held-in-calib_ses-19250120T115537.nwb",
+          "bins": 11136,
+          "no_calibration": 0.17670774804620928,
+          "output_correction": 0.18716073005470132
+        }
+      ],
+      "efficiency": [
+        {
+          "seconds": 5,
+          "calibration_bins_used": 214,
+          "output_correction_mean": 0.14640907662471941
+        },
+        {
+          "seconds": 15,
+          "calibration_bins_used": 714,
+          "output_correction_mean": 0.1769735863826567
+        },
+        {
+          "seconds": 30,
+          "calibration_bins_used": 1436,
+          "output_correction_mean": 0.1826164591869554
+        },
+        {
+          "seconds": 60,
+          "calibration_bins_used": 2919,
+          "output_correction_mean": 0.19185316869108104
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "task": "m2",
+  "day": "20201028",
+  "seed": 1,
+  "train_days": [
+    "20201019",
+    "20201020",
+    "20201027"
+  ],
+  "epochs": 5,
+  "fixed_score_after_seconds": 60,
+  "results": [
+    {
+      "seconds": 5,
+      "calibration_bins_used": 250,
+      "no_calibration": -0.32269176840782166,
+      "output_correction": -0.32631200551986694,
+      "anchored_refit": 0.17293808124669874,
+      "norm_no_calibration": 0.20904801785945892,
+      "norm_output_correction": 0.1932775229215622,
+      "norm_anchored_refit": 0.20904535367537597
+    },
+    {
+      "seconds": 15,
+      "calibration_bins_used": 750,
+      "no_calibration": -0.32269176840782166,
+      "output_correction": -0.23460182547569275,
+      "anchored_refit": 0.036954282077378976,
+      "norm_no_calibration": 0.19091251492500305,
+      "norm_output_correction": 0.19747723639011383,
+      "norm_anchored_refit": 0.1513088436705027
+    },
+    {
+      "seconds": 30,
+      "calibration_bins_used": 1500,
+      "no_calibration": -0.32269176840782166,
+      "output_correction": -0.16704264283180237,
+      "anchored_refit": 0.18257124959061058,
+      "norm_no_calibration": 0.18974503874778748,
+      "norm_output_correction": 0.20377027988433838,
+      "norm_anchored_refit": 0.19317311183240543
+    },
+    {
+      "seconds": 60,
+      "calibration_bins_used": 3000,
+      "no_calibration": -0.32269176840782166,
+      "output_correction": -0.15715906023979187,
+      "anchored_refit": 0.20521208932982535,
+      "norm_no_calibration": 0.23769024014472961,
+      "norm_output_correction": 0.25106680393218994,
+      "norm_anchored_refit": 0.28630201766809676
+    }
+  ]
+}

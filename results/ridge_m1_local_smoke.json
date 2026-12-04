@@ -1,0 +1,40 @@
+{
+  "protocol": "Archived ridge: prior days; first 3000 bins of first test file for output correction; remaining eligible bins scored",
+  "note": "Simulated new-day development results, not EvalAI held-out scores",
+  "results": [
+    {
+      "task": "m1",
+      "day": "20120926",
+      "history": 0,
+      "training_files": 1,
+      "calibration_bins_used": 1405,
+      "no_calibration_mean": 0.20980096388898165,
+      "output_correction_mean": 0.3879883447615968,
+      "file_scores": [
+        {
+          "file": "sub-MonkeyL-held-in-calib_ses-20120926_behavior+ecephys.nwb",
+          "bins": 53071,
+          "no_calibration": 0.20980096388898165,
+          "output_correction": 0.3879883447615968
+        }
+      ]
+    },
+    {
+      "task": "m1",
+      "day": "20120926",
+      "history": 5,
+      "training_files": 1,
+      "calibration_bins_used": 1405,
+      "no_calibration_mean": 0.0603907287545401,
+      "output_correction_mean": 0.3417465428420499,
+      "file_scores": [
+        {
+          "file": "sub-MonkeyL-held-in-calib_ses-20120926_behavior+ecephys.nwb",
+          "bins": 53071,
+          "no_calibration": 0.0603907287545401,
+          "output_correction": 0.3417465428420499
+        }
+      ]
+    }
+  ]
+}

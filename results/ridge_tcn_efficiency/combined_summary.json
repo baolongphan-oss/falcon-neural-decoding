@@ -1,0 +1,139 @@
+{
+  "m1": {
+    "days": [
+      "20120927",
+      "20120928"
+    ],
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "scores": {
+      "5": {
+        "ridge_output_correction": null,
+        "tcn_output_correction": null,
+        "tcn_norm_no_calibration": 0.49801120162010193,
+        "tcn_norm_anchored_refit": null,
+        "ridge_eligible_days": 0,
+        "tcn_eligible_seed_day_pairs": 0
+      },
+      "15": {
+        "ridge_output_correction": 0.3604618886449247,
+        "tcn_output_correction": 0.47584739327430725,
+        "tcn_norm_no_calibration": 0.5771898627281189,
+        "tcn_norm_anchored_refit": 0.5392323183206279,
+        "ridge_eligible_days": 2,
+        "tcn_eligible_seed_day_pairs": 6
+      },
+      "30": {
+        "ridge_output_correction": 0.3944964767874215,
+        "tcn_output_correction": 0.4927006959915161,
+        "tcn_norm_no_calibration": 0.5955875416596731,
+        "tcn_norm_anchored_refit": 0.5821817164644733,
+        "ridge_eligible_days": 2,
+        "tcn_eligible_seed_day_pairs": 6
+      },
+      "60": {
+        "ridge_output_correction": 0.42782662223764273,
+        "tcn_output_correction": 0.5054395447174708,
+        "tcn_norm_no_calibration": 0.5934796333312988,
+        "tcn_norm_anchored_refit": 0.5925124140851524,
+        "ridge_eligible_days": 2,
+        "tcn_eligible_seed_day_pairs": 6
+      }
+    }
+  },
+  "m2": {
+    "days": [
+      "20201027",
+      "20201028"
+    ],
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "scores": {
+      "5": {
+        "ridge_output_correction": 0.14444647258139517,
+        "tcn_output_correction": -0.013402715014914671,
+        "tcn_norm_no_calibration": 0.24263063569863638,
+        "tcn_norm_anchored_refit": 0.24294545486031704,
+        "ridge_eligible_days": 2,
+        "tcn_eligible_seed_day_pairs": 6
+      },
+      "15": {
+        "ridge_output_correction": 0.15590255773470335,
+        "tcn_output_correction": 0.04634900018572807,
+        "tcn_norm_no_calibration": 0.2225723663965861,
+        "tcn_norm_anchored_refit": 0.1984311418798599,
+        "ridge_eligible_days": 2,
+        "tcn_eligible_seed_day_pairs": 6
+      },
+      "30": {
+        "ridge_output_correction": 0.15617059541876385,
+        "tcn_output_correction": 0.06732644885778427,
+        "tcn_norm_no_calibration": 0.22564196834961572,
+        "tcn_norm_anchored_refit": 0.23822180690055442,
+        "ridge_eligible_days": 2,
+        "tcn_eligible_seed_day_pairs": 6
+      },
+      "60": {
+        "ridge_output_correction": 0.15662497878517326,
+        "tcn_output_correction": 0.07025537329415481,
+        "tcn_norm_no_calibration": 0.2511691451072693,
+        "tcn_norm_anchored_refit": 0.27466614968660036,
+        "ridge_eligible_days": 2,
+        "tcn_eligible_seed_day_pairs": 6
+      }
+    }
+  },
+  "h1": {
+    "days": [
+      "19250113",
+      "19250115",
+      "19250119",
+      "19250120"
+    ],
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "scores": {
+      "5": {
+        "ridge_output_correction": 0.13175865619001284,
+        "tcn_output_correction": 0.22205756853024164,
+        "tcn_norm_no_calibration": 0.13592503871768713,
+        "tcn_norm_anchored_refit": 0.1650928702312168,
+        "ridge_eligible_days": 4,
+        "tcn_eligible_seed_day_pairs": 12
+      },
+      "15": {
+        "ridge_output_correction": 0.14943693804041996,
+        "tcn_output_correction": 0.23939458280801773,
+        "tcn_norm_no_calibration": 0.30288296192884445,
+        "tcn_norm_anchored_refit": 0.31171842462642435,
+        "ridge_eligible_days": 4,
+        "tcn_eligible_seed_day_pairs": 12
+      },
+      "30": {
+        "ridge_output_correction": 0.16800090224934885,
+        "tcn_output_correction": 0.2530752398694555,
+        "tcn_norm_no_calibration": 0.34951896717151004,
+        "tcn_norm_anchored_refit": 0.3414314567309287,
+        "ridge_eligible_days": 4,
+        "tcn_eligible_seed_day_pairs": 12
+      },
+      "60": {
+        "ridge_output_correction": 0.17328118491654756,
+        "tcn_output_correction": 0.26044788770377636,
+        "tcn_norm_no_calibration": 0.3708721486230691,
+        "tcn_norm_anchored_refit": 0.3803230571796535,
+        "ridge_eligible_days": 4,
+        "tcn_eligible_seed_day_pairs": 12
+      }
+    }
+  }
+}
