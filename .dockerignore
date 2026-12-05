@@ -1,0 +1,8 @@
+falcon-env
+__pycache__
+*.nwb
+data
+results
+figures
+Ridge regression
+.git

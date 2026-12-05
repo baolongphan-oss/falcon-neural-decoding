@@ -1,0 +1,135 @@
+{
+  "protocol": "Archived ridge: prior days; first 3000 bins of first test file for output correction; remaining eligible bins scored",
+  "note": "Simulated new-day development results, not EvalAI held-out scores",
+  "results": [
+    {
+      "task": "m2",
+      "day": "20201020",
+      "history": 5,
+      "training_files": 2,
+      "calibration_bins_used": 2995,
+      "no_calibration_mean": -0.0282541574541475,
+      "output_correction_mean": 0.08541379125064939,
+      "file_scores": [
+        {
+          "file": "sub-MonkeyN-held-in-calib_ses-2020-10-20-Run1_behavior+ecephys.nwb",
+          "bins": 12643,
+          "no_calibration": 0.0022840225243508736,
+          "output_correction": 0.09820128334532419
+        },
+        {
+          "file": "sub-MonkeyN-held-in-calib_ses-2020-10-20-Run2_behavior+ecephys.nwb",
+          "bins": 15538,
+          "no_calibration": -0.05879233743264587,
+          "output_correction": 0.0726262991559746
+        }
+      ],
+      "efficiency": [
+        {
+          "seconds": 5,
+          "calibration_bins_used": 245,
+          "output_correction_mean": 0.06968193665904808
+        },
+        {
+          "seconds": 15,
+          "calibration_bins_used": 745,
+          "output_correction_mean": 0.08169288196027841
+        },
+        {
+          "seconds": 30,
+          "calibration_bins_used": 1495,
+          "output_correction_mean": 0.08451150067397034
+        },
+        {
+          "seconds": 60,
+          "calibration_bins_used": 2995,
+          "output_correction_mean": 0.08541379125064939
+        }
+      ]
+    },
+    {
+      "task": "m2",
+      "day": "20201027",
+      "history": 5,
+      "training_files": 4,
+      "calibration_bins_used": 2995,
+      "no_calibration_mean": 0.12606161279014771,
+      "output_correction_mean": 0.1492553796665933,
+      "file_scores": [
+        {
+          "file": "sub-MonkeyN-held-in-calib_ses-2020-10-27-Run1_behavior+ecephys.nwb",
+          "bins": 9248,
+          "no_calibration": 0.1348392989103922,
+          "output_correction": 0.1501046773320216
+        },
+        {
+          "file": "sub-MonkeyN-held-in-calib_ses-2020-10-27-Run2_behavior+ecephys.nwb",
+          "bins": 14704,
+          "no_calibration": 0.11728392666990323,
+          "output_correction": 0.14840608200116504
+        }
+      ],
+      "efficiency": [
+        {
+          "seconds": 5,
+          "calibration_bins_used": 245,
+          "output_correction_mean": 0.1318761170037971
+        },
+        {
+          "seconds": 15,
+          "calibration_bins_used": 745,
+          "output_correction_mean": 0.14851498517867429
+        },
+        {
+          "seconds": 30,
+          "calibration_bins_used": 1495,
+          "output_correction_mean": 0.14929687045480616
+        },
+        {
+          "seconds": 60,
+          "calibration_bins_used": 2995,
+          "output_correction_mean": 0.1492553796665933
+        }
+      ]
+    },
+    {
+      "task": "m2",
+      "day": "20201028",
+      "history": 5,
+      "training_files": 6,
+      "calibration_bins_used": 2995,
+      "no_calibration_mean": 0.13311766663395982,
+      "output_correction_mean": 0.1639945779037532,
+      "file_scores": [
+        {
+          "file": "sub-MonkeyN-held-in-calib_ses-2020-10-28-Run1_behavior+ecephys.nwb",
+          "bins": 14782,
+          "no_calibration": 0.13311766663395982,
+          "output_correction": 0.1639945779037532
+        }
+      ],
+      "efficiency": [
+        {
+          "seconds": 5,
+          "calibration_bins_used": 245,
+          "output_correction_mean": 0.15701682815899326
+        },
+        {
+          "seconds": 15,
+          "calibration_bins_used": 745,
+          "output_correction_mean": 0.16329013029073244
+        },
+        {
+          "seconds": 30,
+          "calibration_bins_used": 1495,
+          "output_correction_mean": 0.16304432038272154
+        },
+        {
+          "seconds": 60,
+          "calibration_bins_used": 2995,
+          "output_correction_mean": 0.1639945779037532
+        }
+      ]
+    }
+  ]
+}

@@ -10,3 +10,7 @@ __pycache__/
 /runs/
 /data/
 *.nwb.part
+
+/submission_artifacts/
+/local_prediction.pkl
+/local_gt.pkl

@@ -1,0 +1,146 @@
+{
+  "m1": {
+    "days": [
+      "20120927",
+      "20120928"
+    ],
+    "tcn_seeds_by_day": {
+      "20120927": [
+        0,
+        1,
+        2
+      ],
+      "20120928": [
+        0,
+        1,
+        2
+      ]
+    },
+    "scores": {
+      "5": {
+        "ridge": null,
+        "output_correction": null,
+        "norm_no_calibration": 0.49801120162010193,
+        "norm_anchored_refit": null
+      },
+      "15": {
+        "ridge": 0.3604618886449247,
+        "output_correction": 0.47584739327430725,
+        "norm_no_calibration": 0.5771898627281189,
+        "norm_anchored_refit": 0.5392323183206279
+      },
+      "30": {
+        "ridge": 0.3944964767874215,
+        "output_correction": 0.4927006959915161,
+        "norm_no_calibration": 0.595587541659673,
+        "norm_anchored_refit": 0.5821817164644734
+      },
+      "60": {
+        "ridge": 0.42782662223764273,
+        "output_correction": 0.5054395447174708,
+        "norm_no_calibration": 0.5934796333312988,
+        "norm_anchored_refit": 0.5925124140851525
+      }
+    }
+  },
+  "m2": {
+    "days": [
+      "20201027",
+      "20201028"
+    ],
+    "tcn_seeds_by_day": {
+      "20201027": [
+        0,
+        1,
+        2
+      ],
+      "20201028": [
+        0,
+        1,
+        2
+      ]
+    },
+    "scores": {
+      "5": {
+        "ridge": 0.14444647258139517,
+        "output_correction": -0.013402715014914662,
+        "norm_no_calibration": 0.24263063569863635,
+        "norm_anchored_refit": 0.242945454860317
+      },
+      "15": {
+        "ridge": 0.15590255773470335,
+        "output_correction": 0.04634900018572807,
+        "norm_no_calibration": 0.22257236639658612,
+        "norm_anchored_refit": 0.19843114187985994
+      },
+      "30": {
+        "ridge": 0.15617059541876385,
+        "output_correction": 0.06732644885778427,
+        "norm_no_calibration": 0.22564196834961572,
+        "norm_anchored_refit": 0.23822180690055442
+      },
+      "60": {
+        "ridge": 0.15662497878517326,
+        "output_correction": 0.0702553732941548,
+        "norm_no_calibration": 0.2511691451072693,
+        "norm_anchored_refit": 0.2746661496866004
+      }
+    }
+  },
+  "h1": {
+    "days": [
+      "19250113",
+      "19250115",
+      "19250119",
+      "19250120"
+    ],
+    "tcn_seeds_by_day": {
+      "19250113": [
+        0,
+        1,
+        2
+      ],
+      "19250115": [
+        0,
+        1,
+        2
+      ],
+      "19250119": [
+        0,
+        1,
+        2
+      ],
+      "19250120": [
+        0,
+        1,
+        2
+      ]
+    },
+    "scores": {
+      "5": {
+        "ridge": 0.13175865619001284,
+        "output_correction": 0.22205756853024167,
+        "norm_no_calibration": 0.13592503871768716,
+        "norm_anchored_refit": 0.16509287023121683
+      },
+      "15": {
+        "ridge": 0.14943693804041996,
+        "output_correction": 0.23939458280801773,
+        "norm_no_calibration": 0.30288296192884445,
+        "norm_anchored_refit": 0.31171842462642435
+      },
+      "30": {
+        "ridge": 0.16800090224934885,
+        "output_correction": 0.2530752398694555,
+        "norm_no_calibration": 0.34951896717151004,
+        "norm_anchored_refit": 0.34143145673092873
+      },
+      "60": {
+        "ridge": 0.17328118491654756,
+        "output_correction": 0.26044788770377636,
+        "norm_no_calibration": 0.3708721486230691,
+        "norm_anchored_refit": 0.3803230571796535
+      }
+    }
+  }
+}

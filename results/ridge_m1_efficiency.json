@@ -1,0 +1,123 @@
+{
+  "protocol": "Archived ridge: prior days; first 3000 bins of first test file for output correction; remaining eligible bins scored",
+  "note": "Simulated new-day development results, not EvalAI held-out scores",
+  "results": [
+    {
+      "task": "m1",
+      "day": "20120926",
+      "history": 5,
+      "training_files": 1,
+      "calibration_bins_used": 1405,
+      "no_calibration_mean": 0.0603907287545401,
+      "output_correction_mean": 0.3417465428420499,
+      "file_scores": [
+        {
+          "file": "sub-MonkeyL-held-in-calib_ses-20120926_behavior+ecephys.nwb",
+          "bins": 53071,
+          "no_calibration": 0.0603907287545401,
+          "output_correction": 0.3417465428420499
+        }
+      ],
+      "efficiency": [
+        {
+          "seconds": 5,
+          "calibration_bins_used": 0,
+          "output_correction_mean": null
+        },
+        {
+          "seconds": 15,
+          "calibration_bins_used": 257,
+          "output_correction_mean": 0.1839141010631515
+        },
+        {
+          "seconds": 30,
+          "calibration_bins_used": 651,
+          "output_correction_mean": 0.31231203490531656
+        },
+        {
+          "seconds": 60,
+          "calibration_bins_used": 1405,
+          "output_correction_mean": 0.3417465428420499
+        }
+      ]
+    },
+    {
+      "task": "m1",
+      "day": "20120927",
+      "history": 5,
+      "training_files": 2,
+      "calibration_bins_used": 792,
+      "no_calibration_mean": 0.16760106456946053,
+      "output_correction_mean": 0.40612056900763044,
+      "file_scores": [
+        {
+          "file": "sub-MonkeyL-held-in-calib_ses-20120927_behavior+ecephys.nwb",
+          "bins": 48436,
+          "no_calibration": 0.16760106456946053,
+          "output_correction": 0.40612056900763044
+        }
+      ],
+      "efficiency": [
+        {
+          "seconds": 5,
+          "calibration_bins_used": 0,
+          "output_correction_mean": null
+        },
+        {
+          "seconds": 15,
+          "calibration_bins_used": 85,
+          "output_correction_mean": 0.281586056190544
+        },
+        {
+          "seconds": 30,
+          "calibration_bins_used": 379,
+          "output_correction_mean": 0.3500438255629068
+        },
+        {
+          "seconds": 60,
+          "calibration_bins_used": 792,
+          "output_correction_mean": 0.40612056900763044
+        }
+      ]
+    },
+    {
+      "task": "m1",
+      "day": "20120928",
+      "history": 5,
+      "training_files": 3,
+      "calibration_bins_used": 1198,
+      "no_calibration_mean": 0.3092102519301599,
+      "output_correction_mean": 0.449532675467655,
+      "file_scores": [
+        {
+          "file": "sub-MonkeyL-held-in-calib_ses-20120928_behavior+ecephys.nwb",
+          "bins": 53585,
+          "no_calibration": 0.3092102519301599,
+          "output_correction": 0.449532675467655
+        }
+      ],
+      "efficiency": [
+        {
+          "seconds": 5,
+          "calibration_bins_used": 0,
+          "output_correction_mean": null
+        },
+        {
+          "seconds": 15,
+          "calibration_bins_used": 262,
+          "output_correction_mean": 0.4393377210993053
+        },
+        {
+          "seconds": 30,
+          "calibration_bins_used": 590,
+          "output_correction_mean": 0.43894912801193625
+        },
+        {
+          "seconds": 60,
+          "calibration_bins_used": 1198,
+          "output_correction_mean": 0.449532675467655
+        }
+      ]
+    }
+  ]
+}

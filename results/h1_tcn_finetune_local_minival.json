@@ -1,0 +1,18 @@
+{
+  "result": [
+    {
+      "minival_split_h1": {
+        "Normalized Latency": 0.02544490032852494,
+        "Held In R2 Mean": 0.7521744565507119,
+        "Held In R2 Std.": 0.05792297273456572
+      }
+    }
+  ],
+  "submission_result": {
+    "minival_split_h1": {
+      "Normalized Latency": 0.02544490032852494,
+      "Held In R2 Mean": 0.7521744565507119,
+      "Held In R2 Std.": 0.05792297273456572
+    }
+  }
+}
