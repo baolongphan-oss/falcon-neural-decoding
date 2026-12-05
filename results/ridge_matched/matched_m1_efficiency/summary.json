@@ -1,0 +1,250 @@
+{
+  "seeds": [
+    0
+  ],
+  "days": [
+    "20120927",
+    "20120928"
+  ],
+  "std_definition": "sample SD across seeds (ddof=1)",
+  "methods": {
+    "no_calibration": {
+      "mean": -0.09998454096195825,
+      "std_across_seeds": null,
+      "seed_means": [
+        -0.09998454096195825
+      ],
+      "n_days": 2,
+      "std_across_days": 0.015597912504864279
+    },
+    "output_correction": {
+      "mean": 0.4961224235691136,
+      "std_across_seeds": null,
+      "seed_means": [
+        0.4961224235691136
+      ],
+      "n_days": 2,
+      "std_across_days": 0.028419638302352706
+    },
+    "anchored_refit": {
+      "mean": 0.5164035455714795,
+      "std_across_seeds": null,
+      "seed_means": [
+        0.5164035455714795
+      ],
+      "n_days": 2,
+      "std_across_days": 0.02036137104168285
+    },
+    "weighted": {
+      "mean": 0.5059978125277239,
+      "std_across_seeds": null,
+      "seed_means": [
+        0.5059978125277239
+      ],
+      "n_days": 2,
+      "std_across_days": 0.047858683061162324
+    },
+    "norm_no_calibration": {
+      "mean": 0.4111857615982851,
+      "std_across_seeds": null,
+      "seed_means": [
+        0.4111857615982851
+      ],
+      "n_days": 2,
+      "std_across_days": 0.14021275317970225
+    },
+    "norm_output_correction": {
+      "mean": 0.510057819223197,
+      "std_across_seeds": null,
+      "seed_means": [
+        0.510057819223197
+      ],
+      "n_days": 2,
+      "std_across_days": 0.00859180993286235
+    },
+    "norm_anchored_refit": {
+      "mean": 0.4914718880064952,
+      "std_across_seeds": null,
+      "seed_means": [
+        0.4914718880064952
+      ],
+      "n_days": 2,
+      "std_across_days": 0.060945760886218385
+    },
+    "align_no_calibration": {
+      "mean": 0.43522818508707584,
+      "std_across_seeds": null,
+      "n_days": 2,
+      "std_across_days": 0.016871381102334538
+    },
+    "align_output_correction": {
+      "mean": 0.4550956542544621,
+      "std_across_seeds": null,
+      "n_days": 2,
+      "std_across_days": 0.0024726138969628567
+    },
+    "align_anchored_refit": {
+      "mean": 0.46304078639666074,
+      "std_across_seeds": null,
+      "n_days": 2,
+      "std_across_days": 0.012440422922028724
+    }
+  },
+  "paired_gains": {
+    "output_correction_minus_no_calibration": {
+      "mean": 0.5961069645310719,
+      "std_across_seeds": null,
+      "seed_mean_gains": [
+        0.5961069645310719
+      ],
+      "positive_seed_day_pairs": 2,
+      "total_seed_day_pairs": 2
+    },
+    "anchored_refit_minus_no_calibration": {
+      "mean": 0.6163880865334377,
+      "std_across_seeds": null,
+      "seed_mean_gains": [
+        0.6163880865334377
+      ],
+      "positive_seed_day_pairs": 2,
+      "total_seed_day_pairs": 2
+    },
+    "anchored_refit_minus_output_correction": {
+      "mean": 0.02028112200236587,
+      "std_across_seeds": null,
+      "seed_mean_gains": [
+        0.02028112200236587
+      ],
+      "positive_seed_day_pairs": 1,
+      "total_seed_day_pairs": 2
+    },
+    "norm_no_calibration_minus_no_calibration": {
+      "mean": 0.5111703025602434,
+      "std_across_seeds": null,
+      "seed_mean_gains": [
+        0.5111703025602434
+      ],
+      "positive_seed_day_pairs": 2,
+      "total_seed_day_pairs": 2
+    },
+    "norm_anchored_refit_minus_anchored_refit": {
+      "mean": -0.024931657564984278,
+      "std_across_seeds": null,
+      "seed_mean_gains": [
+        -0.024931657564984278
+      ],
+      "positive_seed_day_pairs": 1,
+      "total_seed_day_pairs": 2
+    },
+    "weighted_minus_anchored_refit": {
+      "mean": -0.010405733043755555,
+      "std_across_seeds": null,
+      "seed_mean_gains": [
+        -0.010405733043755555
+      ],
+      "positive_seed_day_pairs": 1,
+      "total_seed_day_pairs": 2
+    }
+  },
+  "per_day": {
+    "20120927": {
+      "no_calibration": {
+        "mean": -0.08895515125741427,
+        "std_across_seeds": null
+      },
+      "output_correction": {
+        "mean": 0.4760267046066511,
+        "std_across_seeds": null
+      },
+      "anchored_refit": {
+        "mean": 0.5308012091093088,
+        "std_across_seeds": null
+      },
+      "weighted": {
+        "mean": 0.5398390118589296,
+        "std_across_seeds": null
+      },
+      "norm_no_calibration": {
+        "mean": 0.5103311501804882,
+        "std_across_seeds": null
+      },
+      "norm_output_correction": {
+        "mean": 0.51613314628939,
+        "std_across_seeds": null
+      },
+      "norm_anchored_refit": {
+        "mean": 0.5345670488137141,
+        "std_across_seeds": null
+      },
+      "align_no_calibration": {
+        "mean": 0.44715805307251916,
+        "std_across_seeds": null
+      },
+      "align_output_correction": {
+        "mean": 0.4568440563082606,
+        "std_across_seeds": null
+      },
+      "align_anchored_refit": {
+        "mean": 0.4718374938056558,
+        "std_across_seeds": null
+      }
+    },
+    "20120928": {
+      "no_calibration": {
+        "mean": -0.11101393066650223,
+        "std_across_seeds": null
+      },
+      "output_correction": {
+        "mean": 0.5162181425315762,
+        "std_across_seeds": null
+      },
+      "anchored_refit": {
+        "mean": 0.5020058820336502,
+        "std_across_seeds": null
+      },
+      "weighted": {
+        "mean": 0.4721566131965183,
+        "std_across_seeds": null
+      },
+      "norm_no_calibration": {
+        "mean": 0.312040373016082,
+        "std_across_seeds": null
+      },
+      "norm_output_correction": {
+        "mean": 0.5039824921570042,
+        "std_across_seeds": null
+      },
+      "norm_anchored_refit": {
+        "mean": 0.44837672719927635,
+        "std_across_seeds": null
+      },
+      "align_no_calibration": {
+        "mean": 0.4232983171016325,
+        "std_across_seeds": null
+      },
+      "align_output_correction": {
+        "mean": 0.4533472522006635,
+        "std_across_seeds": null
+      },
+      "align_anchored_refit": {
+        "mean": 0.45424407898766567,
+        "std_across_seeds": null
+      }
+    }
+  },
+  "config": {
+    "task": "m1",
+    "history_total_bins": 30,
+    "smoothing": "ema",
+    "ema_alpha": 0.2,
+    "ridge_alpha": 1.0,
+    "mode": "efficiency",
+    "data_root": "/content/data/000941",
+    "calibration_bins": 3000,
+    "test_days": [
+      "20120927",
+      "20120928"
+    ]
+  },
+  "std_across_days_definition": "sample SD across test dates (ddof=1)"
+}
