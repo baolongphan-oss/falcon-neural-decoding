@@ -1,0 +1,14 @@
+{
+  "task": "m1",
+  "history_total_bins": 30,
+  "smoothing": "ema",
+  "ema_alpha": 0.2,
+  "ridge_alpha": 1.0,
+  "mode": "efficiency",
+  "data_root": "/content/data/000941",
+  "calibration_bins": 3000,
+  "test_days": [
+    "20120927",
+    "20120928"
+  ]
+}
