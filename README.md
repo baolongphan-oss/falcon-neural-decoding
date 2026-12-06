@@ -2,7 +2,28 @@
 
 DSCI 550 group project studying how movement decoders generalize across recording days, and how a small amount of labeled new-day data can restore performance.
 
-We compare ridge regression with a causal temporal convolutional network (TCN) on the movement tasks in [FALCON](https://snel-repo.github.io/falcon/). The repository contains ridge experiments for H1, M1, and M2, and TCN experiments for all three tasks (M1, M2, H1).
+We compare ridge regression with a causal temporal convolutional network (TCN) on the movement tasks in [FALCON](https://snel-repo.github.io/falcon/) (M1, M2, H1). The repository contains matched ridge and TCN cross-day experiments with six calibration methods, a calibration-data efficiency study, slide-ready figures, and a Docker submission pipeline for EvalAI.
+
+**12/05/2026 Findings: matched ridge vs. TCN, calibration-data efficiency, submission (M1, M2, H1):**
+
+Ridge was rerun with the same days, EMA smoothing, 30-bin history (M1/H1; 7 for M2), calibration minute, and scoring as the TCN (`results/ridge_matched/`; ridge has no randomness, so one run per day). Mean R²:
+
+| Method | M1 ridge | M1 TCN | M2 ridge | M2 TCN | H1 ridge | H1 TCN |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| No calibration | −0.100 | **0.456** | −0.010 | −0.007 | −0.079 | **0.212** |
+| Output correction | 0.496 | 0.493 | **0.178** | 0.088 | 0.185 | **0.256** |
+| Anchored refit | **0.516** | 0.502 | 0.257 | 0.252 | 0.237 | **0.324** |
+| Weighted recalibration | 0.506 | **0.535** | 0.279 | **0.354** | 0.229 | **0.387** |
+| Normalization only | 0.411 | **0.588** | 0.172 | **0.251** | 0.200 | **0.371** |
+| Normalization + anchored refit | 0.491 | **0.586** | 0.185 | **0.269** | 0.220 | **0.378** |
+| Alignment + anchored refit (ridge only) | 0.463 | | 0.198 | | 0.076 | |
+| Best method per model | 0.516 | **0.589** | 0.279 | **0.354** | 0.237 | **0.416** |
+
+The TCN wins on every task when each model uses its best method. Without labels the TCN is far more robust: uncalibrated ridge falls below zero on all three tasks, while normalization helps the TCN much more than ridge. With labeled calibration the gap narrows (ridge's anchored refit ties or slightly beats the TCN's on M1 and M2). For ridge, normalization + anchored refit is worse than anchored refit alone (0/2, 0/2, 0/4 day pairs). Latent-factor alignment helps uncalibrated ridge on M1 but stays below anchored refit everywhere.
+
+Calibration-data efficiency (first 5, 15, 30, 60 s of new-day data; scoring fixed to after 60 s): the TCN with normalization reaches most of its accuracy in 15–30 s on M1 and H1 (M1: 0.58 at 15 s vs. 0.59 at 60 s) and is roughly flat on M2. Ridge needs more data and is unstable with very little (M2 anchored refit 0.06 at 15 s). On M1, ridge with 5 trials (~24 s) matches 60 s. M1 has no labeled bins in the first 5 s, so only normalization has a 5-s point there; one ridge M2 alignment point at 5 s diverged numerically (R² −453) and is excluded.
+
+Submission: Docker images for M1, M2, and H1 (normalization + anchored refit, and a full fine-tuning variant) pass FALCON's local evaluator. Local minival (held-in only, not new-day performance) R²: 0.581 / 0.380 / 0.688 (fine-tuning 0.595 / 0.530 / 0.752); local normalized latency 0.02–0.08 (real-time). Official held-out scores and the stability gap are pending the EvalAI submission (see [EVALAI_GUIDE.md](EVALAI_GUIDE.md)).
 
 **12/02/2026 Final findings (M1, M2, H1; nested selection, 3 seeds, all methods):**
 
@@ -70,7 +91,8 @@ TCN/
   nested_duration.py       Final runs: epoch selection on earlier days, all methods, 3 seeds
   run_tcn_cross_day.ipynb  Original Colab notebook (superseded by the commands below)
 Ridge regression/
-  Code/                    Download, train, cross-day evaluation, and plot scripts
+  Code/                    Original Colab ridge scripts (FALCON starter decoder, history 0/5)
+  Matched ridge/           Ridge matched to the TCN setup: all calibration methods, alignment, efficiency (Colab)
   Cache/                   Saved ridge models
   results.md               Ridge experiment notes
   *.png                    Ridge comparison figures
@@ -80,14 +102,28 @@ results/
   experiments/2026-11-24/   Nested duration selection (M1)
   experiments/2026-12-01/   Nested runs with channel normalization (M1, M2, H1; 3 seeds)
   experiments/2026-12-02/   Final nested runs, all methods (M1, M2, H1; 3 seeds)
-  *.json                   Earlier and single-seed TCN results
+  ridge_matched/            Matched ridge results per task (summary, per-day, calibration efficiency)
+  ridge_tcn_efficiency/     TCN calibration-efficiency runs and combined ridge/TCN summary
+  {task}_tcn_*minival.json  Submission decoder local/Docker minival results (held-in only)
+  *.json                    Earlier and single-seed TCN results
+submission/
+  decoder.py, run.py       Streaming TCN decoder and FALCON evaluator runner
+  prepare.py               Train and calibrate the submission model per task
+  prepare_finetune.py      Full fine-tuning variant of the submission model
+  Dockerfile, README.md    EvalAI container and submission notes
+figures/                   Slide-ready PNG/PDF figures and figures/README.md (what each shows)
 scripts/
   download_m1.py           Local downloader for M1 held-in data
+  download_submission_data.py  Calibration + minival files for one task
+  run_tcn_efficiency.py    TCN calibration-data efficiency runs
+  run_ridge_local.py       Local rerun of the original ridge cross-day evaluation
+  plot_*.py                Figure scripts (see figures/README.md)
   requirements-local.txt   Core versions verified on the local Mac setup
   run_local_m1.sh          Launcher for the original parent-workspace layout
-tests/                    Experiment dispatch, split, and summary checks
+tests/                    Experiment dispatch, split, summary, and submission streaming checks
 RIDGE_INTERFACE.md         Handoff: ridge comparison and calibration-data efficiency
 SUBMISSION.md              Handoff: EvalAI submission and official metrics
+EVALAI_GUIDE.md            EvalAI steps: back up, free space, set up, private/public runs, results
 requirements.txt           General project dependencies
 Project Proposal.docx      Project scope and proposed methods
 ```
@@ -303,6 +339,7 @@ python -m TCN.nested_duration --task m1 --candidate-epochs 1 --seeds 0 --selecti
 ## Handoffs
 
 - [SUBMISSION.md](SUBMISSION.md): EvalAI submission of the current best TCN (normalization + anchored refit), plus held-in/held-out R², stability gap, and normalized latency.
+- [EVALAI_GUIDE.md](EVALAI_GUIDE.md): back up model files, free space, set up EvalAI, private then public runs, and the results to record.
 - [RIDGE_INTERFACE.md](RIDGE_INTERFACE.md): run ridge with the same calibration methods, days, and scoring as the TCN; latent-factor alignment; calibration-data efficiency.
 
 ## Current M1 findings
@@ -337,7 +374,9 @@ See [archived experiment results](results/experiments/2026-11-22/), their [manif
 
 ## Ridge experiments
 
-The ridge scripts currently assume **Google Colab**, `/content/` paths, and Google Drive storage. They are not standalone local CLI tools without changes to those dependencies and paths.
+**Matched ridge (use for comparisons):** `Ridge regression/Matched ridge/` reruns ridge with the TCN's days, smoothing, history, calibration minute, and scoring, for every calibration method plus latent-factor alignment and the calibration-efficiency windows. `run_ridge_matched.py` is a Colab driver (Drive paths at the top); results are in `results/ridge_matched/`.
+
+**Original ridge (development reference):** the scripts below currently assume **Google Colab**, `/content/` paths, and Google Drive storage. They are not standalone local CLI tools without changes to those dependencies and paths.
 
 In Colab, review and run the scripts in this order:
 
@@ -356,16 +395,15 @@ python -m TCN.cross_day_tcn --help
 python -m TCN.multiseed_calibration --help
 ```
 
-The lightweight checks cover chronological day grouping, earlier-day-only minival selection, experiment-mode dispatch, output protection, and seed-summary calculations. They do not replace a real-data run or official benchmark evaluation.
+The lightweight checks cover chronological day grouping, earlier-day-only minival selection, experiment-mode dispatch, output protection, seed-summary calculations, and that the streaming submission decoder reproduces the training window pipeline. They do not replace a real-data run or official benchmark evaluation.
 
 ## Remaining work
 
-- Ridge: run the same comparison through the shared functions in [RIDGE_INTERFACE.md](RIDGE_INTERFACE.md), including latent-factor alignment.
-- Calibration-data efficiency: R² with the first 5, 15, 30, and 60 seconds of new-day data (all tasks, both models), plus 2/5/10 trials on M1 to match the proposal. Trial length varies about 13x across tasks, so seconds compare better; see [RIDGE_INTERFACE.md](RIDGE_INTERFACE.md).
-- Normalized latency (from the FALCON evaluator; see [SUBMISSION.md](SUBMISSION.md)).
-- Stability gap (held-in minus held-out R²) in the final results table.
-- Package the selected decoder (normalization + anchored refit, settings from `TCN/configs.py`) for official FALCON evaluation and EvalAI submission.
-- Limitations to state: settings tuned on M1 and reused for M2/H1; no joint hyperparameter search; full fine-tuning capped at 10 epochs; ridge alpha not tuned; EMA vs FALCON smoothing compared before regularization.
+- EvalAI test-phase submissions (M1, then M2 and H1): official held-out R², held-in R², stability gap, and normalized latency ([EVALAI_GUIDE.md](EVALAI_GUIDE.md)).
+- Regenerate the ridge vs. TCN and calibration-efficiency figures from the matched ridge results (`results/ridge_matched/`); the current ridge figures in `figures/` use the original ridge setup (history 0/5, different smoothing) and are exploratory.
+- Optional: fine-tuning variant on EvalAI; public leaderboard entry after private results.
+- Report and slides.
+- Limitations to state: settings tuned on M1 and reused for M2/H1; no joint hyperparameter search; regularization chosen from a single-seed comparison; full fine-tuning capped at 10 epochs; ridge alpha not tuned; EMA vs FALCON smoothing compared before regularization; development results use held-in days as simulated new days; latency measured locally until EvalAI returns.
 
 ## References
 
