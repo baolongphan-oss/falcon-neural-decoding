@@ -6,6 +6,17 @@ We compare ridge regression with a causal temporal convolutional network (TCN) o
 
 **12/05/2026 Findings (matched ridge vs. TCN, calibration-data efficiency, submission):**
 
+| Method (mean R²) | M1 ridge | M1 TCN | M2 ridge | M2 TCN | H1 ridge | H1 TCN |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| No calibration | −0.100 | **0.456** | −0.010 | −0.007 | −0.079 | **0.212** |
+| Output correction | 0.496 | 0.493 | **0.178** | 0.088 | 0.185 | **0.256** |
+| Anchored refit | **0.516** | 0.502 | 0.257 | 0.252 | 0.237 | **0.324** |
+| Weighted recalibration | 0.506 | **0.535** | 0.279 | **0.354** | 0.229 | **0.387** |
+| Normalization only | 0.411 | **0.588** | 0.172 | **0.251** | 0.200 | **0.371** |
+| Normalization + anchored refit | 0.491 | **0.586** | 0.185 | **0.269** | 0.220 | **0.378** |
+| Alignment + anchored refit (ridge only) | 0.463 | | 0.198 | | 0.076 | |
+| Best method per model | 0.516 | **0.589** | 0.279 | **0.354** | 0.237 | **0.416** |
+
 - **Fair comparison:** ridge was rerun with the TCN's days, smoothing, history, calibration minute, and scoring (`results/ridge_matched/`).
 - **TCN wins overall:** best method per model, R² ridge vs. TCN: M1 0.52 vs. **0.59**, M2 0.28 vs. **0.35**, H1 0.24 vs. **0.42**.
 - **TCN is far more robust without labels:** uncalibrated ridge falls below zero on every task; normalization lifts the TCN much more than ridge (M1 0.41 vs. 0.59).
