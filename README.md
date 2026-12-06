@@ -4,26 +4,16 @@ DSCI 550 group project studying how movement decoders generalize across recordin
 
 We compare ridge regression with a causal temporal convolutional network (TCN) on the movement tasks in [FALCON](https://snel-repo.github.io/falcon/) (M1, M2, H1). The repository contains matched ridge and TCN cross-day experiments with six calibration methods, a calibration-data efficiency study, slide-ready figures, and a Docker submission pipeline for EvalAI.
 
-**12/05/2026 Findings: matched ridge vs. TCN, calibration-data efficiency, submission (M1, M2, H1):**
+**12/05/2026 Findings (matched ridge vs. TCN, calibration-data efficiency, submission):**
 
-Ridge was rerun with the same days, EMA smoothing, 30-bin history (M1/H1; 7 for M2), calibration minute, and scoring as the TCN (`results/ridge_matched/`; ridge has no randomness, so one run per day). Mean R²:
-
-| Method | M1 ridge | M1 TCN | M2 ridge | M2 TCN | H1 ridge | H1 TCN |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| No calibration | −0.100 | **0.456** | −0.010 | −0.007 | −0.079 | **0.212** |
-| Output correction | 0.496 | 0.493 | **0.178** | 0.088 | 0.185 | **0.256** |
-| Anchored refit | **0.516** | 0.502 | 0.257 | 0.252 | 0.237 | **0.324** |
-| Weighted recalibration | 0.506 | **0.535** | 0.279 | **0.354** | 0.229 | **0.387** |
-| Normalization only | 0.411 | **0.588** | 0.172 | **0.251** | 0.200 | **0.371** |
-| Normalization + anchored refit | 0.491 | **0.586** | 0.185 | **0.269** | 0.220 | **0.378** |
-| Alignment + anchored refit (ridge only) | 0.463 | | 0.198 | | 0.076 | |
-| Best method per model | 0.516 | **0.589** | 0.279 | **0.354** | 0.237 | **0.416** |
-
-The TCN wins on every task when each model uses its best method. Without labels the TCN is far more robust: uncalibrated ridge falls below zero on all three tasks, while normalization helps the TCN much more than ridge. With labeled calibration the gap narrows (ridge's anchored refit ties or slightly beats the TCN's on M1 and M2). For ridge, normalization + anchored refit is worse than anchored refit alone (0/2, 0/2, 0/4 day pairs). Latent-factor alignment helps uncalibrated ridge on M1 but stays below anchored refit everywhere.
-
-Calibration-data efficiency (first 5, 15, 30, 60 s of new-day data; scoring fixed to after 60 s): the TCN with normalization reaches most of its accuracy in 15–30 s on M1 and H1 (M1: 0.58 at 15 s vs. 0.59 at 60 s) and is roughly flat on M2. Ridge needs more data and is unstable with very little (M2 anchored refit 0.06 at 15 s). On M1, ridge with 5 trials (~24 s) matches 60 s. M1 has no labeled bins in the first 5 s, so only normalization has a 5-s point there; one ridge M2 alignment point at 5 s diverged numerically (R² −453) and is excluded.
-
-Submission: Docker images for M1, M2, and H1 (normalization + anchored refit, and a full fine-tuning variant) pass FALCON's local evaluator. Local minival (held-in only, not new-day performance) R²: 0.581 / 0.380 / 0.688 (fine-tuning 0.595 / 0.530 / 0.752); local normalized latency 0.02–0.08 (real-time). Official held-out scores and the stability gap are pending the EvalAI submission (see [EVALAI_GUIDE.md](EVALAI_GUIDE.md)).
+- **Fair comparison:** ridge was rerun with the TCN's days, smoothing, history, calibration minute, and scoring (`results/ridge_matched/`).
+- **TCN wins overall:** best method per model, R² ridge vs. TCN: M1 0.52 vs. **0.59**, M2 0.28 vs. **0.35**, H1 0.24 vs. **0.42**.
+- **TCN is far more robust without labels:** uncalibrated ridge falls below zero on every task; normalization lifts the TCN much more than ridge (M1 0.41 vs. 0.59).
+- **Labeled calibration narrows the gap:** with anchored refit, ridge ties the TCN on M1 and M2.
+- **Normalization + refit hurts ridge,** unlike the TCN (worse than refit alone on 7 of 8 test days).
+- **Latent-factor alignment** helps only uncalibrated ridge on M1 and stays below anchored refit everywhere.
+- **Calibration data:** the normalized TCN gets most of its accuracy from 15–30 s of new-day data (M1: 0.58 at 15 s vs. 0.59 at 60 s); ridge needs more and is unstable with little (M2 refit 0.06 at 15 s).
+- **Submission:** Docker images for M1, M2, H1 pass FALCON's local evaluator (held-in R² 0.58 / 0.38 / 0.69; real-time latency). Official held-out scores and stability gap are pending on EvalAI.
 
 **12/02/2026 Final findings (M1, M2, H1; nested selection, 3 seeds, all methods):**
 
