@@ -1,16 +1,14 @@
 # EvalAI submission guide
 
-Goal: get official **held-out** scores for the TCN (normalization + anchored refit) on M1, M2, and H1. These are the only results scored on the same test data as the FALCON paper's baselines.
+Goal: get official **held-out** scores for the TCN (normalization + anchored refit) on M1, M2, and H1. No data is needed to submit; only the model files in `submission_artifacts/`.
 
 ---
 
-## Quick path (one person, about an hour of work plus waiting)
+## 1. Back up the model files
 
-Done on the laptop that already has the model files (`submission_artifacts/`). No data is needed to submit.
+Drag `submission_artifacts/` (`m1.pt`, `m2.pt`, `h1.pt`, and any `*_finetune.pt`) into the shared Drive. They're gitignored, so this is the only other copy.
 
-**1. Back up the model files.** Drag `submission_artifacts/` (`m1.pt`, `m2.pt`, `h1.pt`, and any `*_finetune.pt`) into the shared Drive. They're gitignored, so this is the only other copy.
-
-**2. Free up space.**
+## 2. Free up space
 
 ```bash
 rm -rf data/000953          # M2 data (~15 GB); not needed to submit
@@ -18,7 +16,7 @@ docker image prune -a       # unused Docker images
 docker builder prune        # Docker build cache
 ```
 
-**3. Set up EvalAI.**
+## 3. Set up EvalAI
 
 - Everyone: create an account at eval.ai.
 - Submitter: open the FALCON challenge (ID 2319), create a participant team, click **Participate**, and invite teammates by email.
@@ -32,47 +30,38 @@ evalai set_token <token from the Submit tab>
 
 From the Submit tab, also note the exact **test phase name** and how the evaluator selects M1/M2/H1. Docker must run without `sudo`.
 
-**4. Build and push, private, one task at a time (M1 first).**
+## 4. Private run (try this first)
+
+Build and push one task at a time, starting with M1:
 
 ```bash
 docker build --platform linux/amd64 -f submission/Dockerfile --build-arg TASK=m1 -t falcon-tcn-m1 .
 evalai push falcon-tcn-m1:latest --phase <test phase name> --private
 ```
 
-When M1 returns results, repeat with `m2` and `h1`. Paste results in the group chat; Long records them (section B).
+For M2 and H1, change `TASK=` and the tag. For the fine-tuning version, add `--build-arg MODEL_VARIANT=_finetune` and use a new tag (e.g. `falcon-tcn-m1-ft`).
 
----
+**While you wait:** the push only uploads the image; EvalAI runs it on its own servers, which can take hours (6-hour limit). Check status on the challenge's **My Submissions** page or with `evalai submission <id>` (the ID is printed by `push`). If a run fails, open its error there, fix, rebuild, and push again.
 
-## Rollout
+## 5. Public run (after private results look right)
 
-| Phase | Submit (all private) | Move on when |
-| --- | --- | --- |
-| 1 | M1, normalization + anchored refit | Results return without errors |
-| 2 | M2 and H1, same method | Both return; results freeze for the report |
-| 3 (optional) | All three with fine-tuning (`--build-arg MODEL_VARIANT=_finetune`, tag e.g. `falcon-tcn-m1-ft`) | Results return |
-| 4 (optional) | Best submission per task made public | TA approves |
+1. Check with the TA that a public entry is fine.
+2. On **My Submissions**, turn on leaderboard visibility for the best submission per task. (Or push again with `--public` instead of `--private`.)
+3. The team name is public; if asked for a description: "TCN + label-free channel normalization + anchored output refit (DSCI 550, USC)".
 
-If phase 1 fails, open the error on the challenge's **My Submissions** page, fix, rebuild, and push M1 again before moving on.
+## 6. Results to record
 
----
+Record these five measures for each task and method, from the test-phase results:
 
-## A. While you wait
-
-Runs can take hours (6-hour limit). Check status on **My Submissions** or with `evalai submission <id>` (the ID is printed by `push`).
-
----
-
-## B. Record the results
-
-A test-phase submission reports, per task:
-
-| Field | Meaning |
+| Measure | Why it matters |
 | --- | --- |
-| Held In R² (mean, std) | Score on evaluation data from the training days |
-| Held Out R² (mean, std) | Score on new days: **our main official result** |
-| Normalized latency | Processing time ÷ data duration; 1 or less is real-time |
+| Held-out R² (mean, std) | Main official result: accuracy on new days |
+| Held-in R² (mean, std) | Accuracy on the training days |
+| Stability gap = held-in − held-out | How much accuracy drops on new days (smaller is better); use both numbers from the same submission |
+| Normalized latency | Processing time ÷ data duration; 1 or less means real-time |
+| Submission ID and date | So results can be traced back |
 
-Save each as `results/evalai_{task}_{variant}_test.json` and push to GitHub:
+Suggested format: save each as `results/evalai_{task}_{variant}_test.json` and push to GitHub:
 
 ```json
 {
@@ -88,46 +77,3 @@ Save each as `results/evalai_{task}_{variant}_test.json` and push to GitHub:
   "normalized_latency": 0.0
 }
 ```
-
-**Stability gap = held-in R² − held-out R²**, both from the same submission (smaller = holds up better on new days). Don't combine numbers from different runs, such as local minival held-in with EvalAI held-out.
-
-Held-out R² only comes from the EvalAI test phase; local minival scores only held-in data. No code changes are needed.
-
----
-
-## C. Public leaderboard (later, optional)
-
-1. Check with the TA that a public entry is fine.
-2. On **My Submissions**, turn on leaderboard visibility for the best submission per task.
-3. The team name is public; if asked for a description: "TCN + label-free channel normalization + anchored output refit (DSCI 550, USC)".
-
----
-
-## D. Plan B: someone else submits
-
-Any team member can submit for the team with their own token:
-
-1. Install Docker Desktop.
-2. `git pull`, then download the `.pt` files from the shared Drive into `submission_artifacts/` at the repo root.
-3. Follow Quick path steps 3–4. No data is needed.
-
----
-
-## E. Optional: local test before pushing
-
-Only if a model file is new or in doubt. Already done for all current files (`results/{task}_tcn_docker_minival.json`).
-
-```bash
-EVAL_DATA_PATH=~/falcon_data python -m submission.run --task m2 --model submission_artifacts/m2.pt --phase minival
-```
-
-`EVAL_DATA_PATH` points at a folder holding `<DANDI ID>/<...minival>/` files (e.g. `~/falcon_data/000953/sub-MonkeyN-held-in-minival/`); only the minival files are read. Expected held-in R²: M1 0.581, M2 0.380, H1 0.688 (fine-tuning: 0.595, 0.530, 0.752).
-
----
-
-## Good to know
-
-- **Nothing is official until EvalAI returns it.** Local minival scores, our cross-day development results, and laptop latencies are development results.
-- **Latency covers decoding only.** Calibration is prepared offline from the released calibration files.
-- **Never put the token in the repo or a Docker image.**
-- **Presentation is Wednesday, Dec 9.** Submit M1 as early as possible to leave time for fixes.
