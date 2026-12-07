@@ -343,9 +343,9 @@ python -m TCN.nested_duration --task m1 --candidate-epochs 1 --seeds 0 --selecti
 - [EVALAI_GUIDE.md](EVALAI_GUIDE.md): back up model files, free space, set up EvalAI, private then public runs, and the results to record.
 - [RIDGE_INTERFACE.md](RIDGE_INTERFACE.md): run ridge with the same calibration methods, days, and scoring as the TCN; latent-factor alignment; calibration-data efficiency.
 
-## Current M1 findings
+## Earlier M1 development findings (11/22)
 
-All figures below use width 32, dropout 0.3, weight decay 0.001, EMA smoothing, and seeds 0/1/2. Days are weighted equally within each seed; uncertainty is the **sample standard deviation across seed averages**, not across independent future days.
+Kept for history; superseded by the findings at the top of this README. All figures below use width 32, dropout 0.3, weight decay 0.001, EMA smoothing, and seeds 0/1/2. Days are weighted equally within each seed; uncertainty is the **sample standard deviation across seed averages**, not across independent future days.
 
 ### Calibration with earlier-day minival checkpoint selection
 
@@ -375,18 +375,21 @@ See [archived experiment results](results/experiments/2026-11-22/), their [manif
 
 ## Ridge experiments
 
-**Matched ridge (use for comparisons):** `Ridge regression/Matched ridge/` reruns ridge with the TCN's days, smoothing, history, calibration minute, and scoring, for every calibration method plus latent-factor alignment and the calibration-efficiency windows. `run_ridge_matched.py` is a Colab driver (Drive paths at the top); results are in `results/ridge_matched/`.
+The matched ridge runs locally (no Colab needed) and uses the same days, smoothing, history, calibration minute, and scoring as the TCN. Details: [Ridge regression/README.md](Ridge%20regression/README.md).
 
-**Original ridge (development reference):** the scripts below currently assume **Google Colab**, `/content/` paths, and Google Drive storage. They are not standalone local CLI tools without changes to those dependencies and paths.
+From the repo root, with the environment from "Local setup" and the data downloaded as in "How to run final results" (folder layout `<data root>/<DANDI ID>/`):
 
-In Colab, review and run the scripts in this order:
+```bash
+# check test dates and file splits without fitting
+python "Ridge regression/Matched ridge/ridge_matched.py" --task m1 --data-root ~/falcon_data --efficiency --dry-run
 
-1. `Ridge regression/Code/load_data.py`: select the task and download its recordings.
-2. `Ridge regression/Code/train_ridge.py`: prepare the official FALCON repository and train/evaluate history settings 0 and 5.
-3. `Ridge regression/Code/cross_day_ridge.py`: train on earlier dates and compare no calibration with output correction on later dates.
-4. `Ridge regression/Code/summarize_results.py`: plot manually recorded scores; this script does not retrain models or read newly generated metrics automatically.
+# full run for one task (repeat with m2 and h1)
+python "Ridge regression/Matched ridge/ridge_matched.py" --task m1 --data-root ~/falcon_data --efficiency --out runs/ridge_m1_efficiency
+```
 
-Ridge history 5 means five lagged bins plus the current bin. It is not the same history length as the TCN's 30-bin M1 window. Existing ridge comparisons are useful development references; a controlled model comparison should match preprocessing, temporal history, splits, and calibration examples.
+`--efficiency` adds the 5/15/30-second calibration windows (and 2/5 trials on M1). Use a new `--out` folder to refit all dates; the runner reuses completed dates when the folder has a matching configuration. Archived results: `results/ridge_matched/matched_<task>_efficiency/` (`summary.json` for the 60-second comparison, `calibration_efficiency.json` for the windows).
+
+**Earlier ridge runs (development reference):** `Ridge regression/Code/` uses the official FALCON starter decoder (history 0 or 5) and assumes Google Colab paths; see `Ridge regression/results.md`. Use the matched results above for all ridge vs. TCN comparisons.
 
 ## Checks
 
@@ -403,7 +406,6 @@ The lightweight checks cover chronological day grouping, earlier-day-only miniva
 - EvalAI test-phase submissions (M1, then M2 and H1): official held-out R², held-in R², stability gap, and normalized latency ([EVALAI_GUIDE.md](EVALAI_GUIDE.md)).
 - Regenerate the ridge vs. TCN and calibration-efficiency figures from the matched ridge results (`results/ridge_matched/`); the current ridge figures in `figures/` use the original ridge setup (history 0/5, different smoothing) and are exploratory.
 - Optional: fine-tuning variant on EvalAI; public leaderboard entry after private results.
-- Report and slides.
 - Limitations to state: settings tuned on M1 and reused for M2/H1; no joint hyperparameter search; regularization chosen from a single-seed comparison; full fine-tuning capped at 10 epochs; ridge alpha not tuned; EMA vs FALCON smoothing compared before regularization; development results use held-in days as simulated new days; latency measured locally until EvalAI returns.
 
 ## References
