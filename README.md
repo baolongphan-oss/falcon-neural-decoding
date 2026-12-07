@@ -265,41 +265,57 @@ New runs create timestamped folders under ignored `runs/`. Single-seed runs save
 
 ## How to run final results
 
-These are the runs the report's tables come from. Each one selects the training length on earlier days only, then scores every calibration method on later days, for three seeds.
+Reproduces the TCN and ridge results for M1, M2, and H1. All commands run from the repo root.
 
 ### 1. Setup (once)
 
 ```bash
-git pull --no-rebase origin main
-python3.12 -m venv falcon-env && source falcon-env/bin/activate
+git clone https://github.com/baolongphan-oss/falcon-neural-decoding.git
+cd falcon-neural-decoding
+python3.12 -m venv falcon-env && source falcon-env/bin/activate     # Python 3.12 recommended
+python -m pip install --upgrade pip
 python -m pip install -r requirements.txt -r scripts/requirements-local.txt dandi
 ```
 
-### 2. Data (once per dataset)
+Already cloned? Run `git pull --no-rebase origin main` instead of `git clone`.
 
-Each dataset goes in its own folder named after its DANDI ID:
+### 2. Data (once)
+
+Each dataset goes in a folder named after its DANDI ID:
 
 ```bash
 mkdir -p ~/falcon_data && cd ~/falcon_data
-dandi download https://dandiarchive.org/dandiset/000941/draft   # M1
-dandi download https://dandiarchive.org/dandiset/000953/draft   # M2 (large: ~15 GB)
-dandi download https://dandiarchive.org/dandiset/000954/draft   # H1
+dandi download https://dandiarchive.org/dandiset/000941/draft    # M1 (~0.3 GB)
+dandi download https://dandiarchive.org/dandiset/000953/draft    # M2 (~15 GB)
+dandi download https://dandiarchive.org/dandiset/000954/draft    # H1 (~0.1 GB)
 cd -
 ```
 
-The code looks in `~/falcon_data/<id>` by default. To use another location, set `FALCON_DATA` to the dataset's folder; the folder name must match the task's ID, or the run stops with an error. Run `unset FALCON_DATA` before switching tasks.
+The code reads `~/falcon_data/<DANDI ID>/` by default. To keep data elsewhere, set `FALCON_DATA` to the dataset's folder for TCN runs (the folder name must be the DANDI ID, or the run stops with an error; `unset FALCON_DATA` before switching tasks), and pass `--data-root` for ridge runs.
 
-### 3. Final runs
+### 3. Quick checks (about 1 minute)
 
 ```bash
-caffeinate -i sh -c 'for t in m1 m2 h1; do python -m TCN.nested_duration --task $t --selection-metric norm_anchored_refit; done'
+python -m unittest discover -s tests -v
+python -m TCN.nested_duration --task m1 --dry-run
 ```
 
-(`caffeinate -i` keeps a Mac awake; drop it on other systems.) Always pass `--selection-metric norm_anchored_refit`; the default (`no_calibration`) picks training length for an uncalibrated model.
+The dry run prints the train and test days without training.
 
-Defaults: seeds 0 1 2, candidate epochs 1 2 5 10. Check the plan without training using `--dry-run`. Model settings come from `TCN/configs.py` (hidden 32, dropout 0.3, weight decay 1e-3, EMA α 0.2).
+### 4. TCN: final results
 
-### 4. Outputs
+```bash
+python -m TCN.nested_duration --task m1 --selection-metric norm_anchored_refit
+python -m TCN.nested_duration --task m2 --selection-metric norm_anchored_refit
+python -m TCN.nested_duration --task h1 --selection-metric norm_anchored_refit
+```
+
+- **What it does:** for each test day, picks the training length using earlier days only, then trains on all earlier days and scores every calibration method on the test day, for seeds 0, 1, 2.
+- **Always pass `--selection-metric norm_anchored_refit`;** the default (`no_calibration`) picks training length for an uncalibrated model.
+- **Settings:** from `TCN/configs.py` (hidden 32, dropout 0.3, weight decay 1e-3, EMA α 0.2); candidate epochs 1, 2, 5, 10.
+- **Run time on a laptop CPU:** about 2.5 h (M1), 1 h (M2), 4–5 h (H1); weighted recalibration takes most of it. On a Mac, prefix with `caffeinate -i` to keep it awake.
+- **Smoke test (a few minutes):** add `--candidate-epochs 1 --seeds 0`.
+- **Archived results:** `results/experiments/2026-12-02/<task>_nested_final/`.
 
 Each run writes a new folder `runs/nested_duration_<timestamp>/` (ignored by Git):
 
@@ -307,17 +323,11 @@ Each run writes a new folder `runs/nested_duration_<timestamp>/` (ignored by Git
 | --- | --- |
 | `config.json` | Task, settings, seeds, data folder, package versions |
 | `selections.json` | Epoch count chosen for each test day, with each candidate's average score |
-| `inner_results.json` | Every practice-round score, all methods (shows what other selection metrics would pick) |
+| `inner_results.json` | Every practice-round score, all methods |
 | `seed_<n>.json` | Per test day: all method scores, λ, ω, epochs, calibration and scored bin counts, timings |
 | `summary.json` | Mean ± SD across seeds per method, per-day means, and paired gains between methods |
 
-To archive a finished run for the report:
-
-```bash
-cp -r runs/nested_duration_<timestamp> results/experiments/<date>/<task>_nested_final
-```
-
-### Methods in the results
+Methods in the results:
 
 | Key | Method | Labels used | Notes |
 | --- | --- | --- | --- |
@@ -330,12 +340,47 @@ cp -r runs/nested_duration_<timestamp> results/experiments/<date>/<task>_nested_
 
 Timing keys (`anchored_seconds`, `finetune_seconds`, `weighted_seconds`) give calibration time per test day. The calibration minute is the first 3,000 bins (60 s) of the first test-day file; all methods are scored on the same remaining action bins.
 
-### Quick checks
+### 5. Ridge: matched comparison
 
 ```bash
-python -m unittest discover -s tests -v
-python -m TCN.nested_duration --task m1 --candidate-epochs 1 --seeds 0 --selection-metric norm_anchored_refit
+python "Ridge regression/Matched ridge/ridge_matched.py" --task m1 --data-root ~/falcon_data --efficiency --dry-run
+python "Ridge regression/Matched ridge/ridge_matched.py" --task m1 --data-root ~/falcon_data --efficiency --out runs/ridge_m1_efficiency
 ```
+
+Repeat for `m2` and `h1`.
+
+- Same days, smoothing, history, calibration minute, and scoring as the TCN; runs locally (no Colab needed).
+- `--efficiency` adds the 5/15/30-second calibration windows (and 2/5 trials on M1).
+- Use a new `--out` folder to refit all dates; the runner reuses completed dates when the folder has a matching configuration.
+- **Archived results:** `results/ridge_matched/matched_<task>_efficiency/` (`summary.json` for the 60-second comparison, `calibration_efficiency.json` for the windows). Details: [Ridge regression/README.md](Ridge%20regression/README.md).
+
+### 6. Submission decoder: local check (optional)
+
+Prepares the model submitted to EvalAI and scores it with FALCON's local evaluator (held-in data only):
+
+```bash
+python -m submission.prepare --task m1 --data-root ~/falcon_data/000941 --out submission_artifacts/m1.pt
+EVAL_DATA_PATH=~/falcon_data python -m submission.run --task m1 --model submission_artifacts/m1.pt --phase minival
+```
+
+Expected held-in R² ≈ 0.58 (M1), 0.38 (M2), 0.69 (H1); small machine-to-machine differences are normal. EvalAI steps: [EVALAI_GUIDE.md](EVALAI_GUIDE.md).
+
+### 7. Where the results are
+
+| Result | Location |
+| --- | --- |
+| TCN, all methods, 3 seeds | `results/experiments/2026-12-02/<task>_nested_final/summary.json` |
+| Ridge, all methods | `results/ridge_matched/matched_<task>_efficiency/summary.json` |
+| Calibration-data efficiency | `results/ridge_matched/*/calibration_efficiency.json`, `results/ridge_tcn_efficiency/combined_summary.json` |
+| Submission decoder (local minival) | `results/<task>_tcn_*minival.json` |
+| Figures | `figures/` (see `figures/README.md`) |
+| Summary of findings | Top of this README |
+
+### Notes
+
+- Development results use held-in days as simulated new days; official held-out scores come from EvalAI.
+- Exact numbers can differ slightly across machines and Python versions, even with the same seed; method rankings are stable.
+- M2 is large (~15 GB); to check everything quickly, start with M1 and H1.
 
 ## Handoffs
 
@@ -375,21 +420,9 @@ See [archived experiment results](results/experiments/2026-11-22/), their [manif
 
 ## Ridge experiments
 
-The matched ridge runs locally (no Colab needed) and uses the same days, smoothing, history, calibration minute, and scoring as the TCN. Details: [Ridge regression/README.md](Ridge%20regression/README.md).
+How to run the matched ridge: "How to run final results," step 5. Details and full ridge results: [Ridge regression/README.md](Ridge%20regression/README.md).
 
-From the repo root, with the environment from "Local setup" and the data downloaded as in "How to run final results" (folder layout `<data root>/<DANDI ID>/`):
-
-```bash
-# check test dates and file splits without fitting
-python "Ridge regression/Matched ridge/ridge_matched.py" --task m1 --data-root ~/falcon_data --efficiency --dry-run
-
-# full run for one task (repeat with m2 and h1)
-python "Ridge regression/Matched ridge/ridge_matched.py" --task m1 --data-root ~/falcon_data --efficiency --out runs/ridge_m1_efficiency
-```
-
-`--efficiency` adds the 5/15/30-second calibration windows (and 2/5 trials on M1). Use a new `--out` folder to refit all dates; the runner reuses completed dates when the folder has a matching configuration. Archived results: `results/ridge_matched/matched_<task>_efficiency/` (`summary.json` for the 60-second comparison, `calibration_efficiency.json` for the windows).
-
-**Earlier ridge runs (development reference):** `Ridge regression/Code/` uses the official FALCON starter decoder (history 0 or 5) and assumes Google Colab paths; see `Ridge regression/results.md`. Use the matched results above for all ridge vs. TCN comparisons.
+**Earlier ridge runs (development reference):** `Ridge regression/Code/` uses the official FALCON starter decoder (history 0 or 5) and assumes Google Colab paths; see `Ridge regression/results.md`. Use the matched results for all ridge vs. TCN comparisons.
 
 ## Checks
 
